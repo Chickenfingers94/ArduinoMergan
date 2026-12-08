@@ -1,144 +1,232 @@
-# ArduinoMergan
-Projektarbeit mit arduinos 
+# ArduinoMergan – Ampelsteuerung einer Straßenkreuzung
 
-Projekt: Velxio-Projekt als .vlx-Datei, Dateiname 2026-12-20_Projekt_Vorname-Nachname.vlx
-Dokumentation: als PDF und DOCX, Dateiname 2026-12-20_Dokumentation_Vorname-Nachname.pdf bzw. .docx (entfällt, wenn Sie beide Bonusaufgaben vollständig umsetzen)
+Projektarbeit im Lernfeld 7 (Klasse ITS25-1, Berufliche Schule Elmshorn): Steuerung einer Straßenkreuzung mit Verkehrs- und Fußgängerampeln, Abbiegepfeilen, Nachtschaltung, Rettungswagen-Vorrang, Busampel und Bahnübergang.
+Umgesetzt auf einem **Arduino Mega 2560** im Simulator **[Velxio](https://github.com/davidmonterocrespo24/velxio)**.
 
-Arbeitsauftrag
-1. Kreuzung aufbauen
+| | |
+|---|---|
+| **Team** | Lennart Fricke · *Partner/in: TODO* |
+| **Abgabe** | **So, 20.12.2026, 20:00 Uhr** (Moodle, eine Abgabe pro Gruppe) |
+| **Datei** | `2026-12-20_Projekt_Vorname-Nachname.vlx` (keine Umlaute/Sonderzeichen, Name nur eines Gruppenmitglieds) |
+| **Umfang** | Pflichtaufgaben 1–6 **und** Bonusaufgaben B1 + B2 → die Dokumentation (Aufgabe 7) entfällt |
+| **Stand** | Planung |
 
-    Entwerfen Sie auf Grundlage eines Arduino Mega 2560 eine Verkehrskreuzung (siehe Abbildung 1) mithilfe des Simulators Velxio.
-    Die Verkehrskreuzung ist mit Steckplatinen (Breadboards) schematisch abzubilden wie in Abbildung 1.
-    Die Kreuzung hat in jeder Zufahrt einen eigenen Fahrstreifen für Linksabbieger. Busspur, Straßenbahn und Bahnübergang gehören zu den Bonusaufgaben und werden nur bei deren Bearbeitung aufgebaut.
-    Die LEDs aller Signale (Verkehrs- und Fußgängerampeln, Abbiegepfeile, Bus- und Straßenbahnsignale, Lichtzeichen am Bahnübergang) sind entsprechend der Abbildung 1 anzuordnen. Die Bedeutung der Sondersignale zeigt Abbildung 2.
-    Alle Verbindungsleitungen müssen nebeneinander verlegt werden (Leitungskreuzungen sind erlaubt).
-    Nutzen Sie die Dokumentation von Velxio, um detaillierte Informationen zu erhalten.
+> Die Aufgabenstellung im Originalwortlaut mit allen Abbildungen steht in [docs/aufgabenstellung.md](docs/aufgabenstellung.md).
 
-<img width="1320" height="1260" alt="image" src="https://github.com/user-attachments/assets/47c20411-0775-4ba4-b1ce-bfa7fbc33960" />
+## Inhalt
 
-<img width="1000" height="860" alt="image" src="https://github.com/user-attachments/assets/1aeb6e5c-8026-429a-8ddc-5865527d021b" />
+1. [Überblick](#überblick)
+2. [Anforderungen](#anforderungen)
+3. [Zeitvorgaben](#zeitvorgaben)
+4. [Unsere Festlegungen](#unsere-festlegungen)
+5. [Offene Fragen an die Lehrkraft](#offene-fragen-an-die-lehrkraft)
+6. [Projektstruktur](#projektstruktur)
+7. [Velxio starten](#velxio-starten)
+8. [Arbeitsweise und KI-Nutzung](#arbeitsweise-und-ki-nutzung)
 
+## Überblick
 
-2. Verkehrs- und Fußgängerampel mit Anforderungstaster
+<p align="center">
+  <img width="560" alt="Abbildung 1: Verkehrskreuzung" src="https://github.com/user-attachments/assets/47c20411-0775-4ba4-b1ce-bfa7fbc33960" /><br>
+  <em>Abbildung 1: Verkehrskreuzung (Vorgabe aus der Aufgabenstellung)</em>
+</p>
 
-Ergänzen Sie die Verkehrskreuzung mit Verkehrs- und Fußgängerampeln sowie einem Anforderungstaster für Fußgänger.
+Die Kreuzung hat vier Zufahrten (Nord, Ost, Süd, West). Jede Zufahrt hat eine Verkehrsampel, einen Linksabbiegestreifen und zwei grüne Abbiegepfeile (links, rechts). An jedem Arm liegt ein Fußgängerüberweg. Im Westen gibt es eine Busspur, im Süden kreuzt eine Straßenbahn.
 
-Verkehrsampel
+| Baugruppe | Bauteile (geplant) |
+|---|---|
+| Verkehrsampeln | 4 × (rot, gelb, grün) |
+| Abbiegepfeile | 4 Zufahrten × (links, rechts), grüne LEDs |
+| Fußgängerampeln | 8 × (rot, grün), geschaltet in zwei Gruppen N/S und W/O |
+| Blindenampel | 8 Buzzer an 2 Pins (N/S, W/O) |
+| Anzeige | LCD 16x2 mit I²C |
+| Taster | Anforderung (gelb), Nacht (schwarz), 4 × RTW (rot), Bus (blau) |
+| B1 Busampel | 3 weiße LEDs (Halt, Halt zu erwarten, Fahrt frei) |
+| B2 Bahnübergang | 2 Andreaskreuze (gelb, rot), 2 Straßenbahnsignale (je 3 weiße LEDs) |
 
-    Die Verkehrs- und Fußgängerampel für eine Richtung zeigt dauerhaft grün (entsprechend der Fahrtrichtung).
-    Nach Betätigung des Anforderungstasters durchläuft die Verkehrsampel die Phasen wie in Abbildung 3 mit den Zeiten aus Tabelle 1.
+Pinbelegung und Bauteilliste: [docs/hardware.md](docs/hardware.md).
 
-Fußgängerampel mit Anforderungstaster
+## Anforderungen
 
-    Der Taster muss nur betätigt werden, es gibt keine Haltedauer für den gedrückten Zustand.
-    Die Fußgängerampel zeigt, ohne dass Fußgänger Grün anfordern, Rot an (entsprechend der Fahrtrichtung).
-    Nach Betätigung des Anforderungstasters wechselt die Fußgängerampel auf Grün, wenn die Verkehrsampel auf Rot wechselt (Zeiten aus Tabelle 2).
-    Die Zeit bis zum Straßenseitenwechsel beträgt 3 Sekunden.
-    Der Anforderungstaster hat die Farbe gelb.
+Jede Anforderung hat eine ID. Die IDs nutzen wir im Code-Kommentar, im Testprotokoll und in Commit-Nachrichten. Abgehakt wird erst, wenn die Anforderung in Velxio getestet ist.
 
-Anzeige für Fußgänger
+### A1 – Kreuzung aufbauen
 
-    Ergänzen Sie ein Display (LCD 16x2 mit I²C-Anschluss), das für beide Richtungen anzeigt, wann die Fußgängerampeln wieder Grün bzw. Rot werden.
-    Zeile 1 gilt für die Fußgängerüberwege im Norden und Süden der Kreuzung, Zeile 2 für die Fußgängerüberwege im Westen und Osten (siehe Abbildung 1).
-    Zeigt die Fußgängerampel Rot, zählt die Zeile nach Betätigung des Anforderungstasters die Sekunden bis Grün herunter (z. B. N/S: Gruen in 6s).
-    Zeigt die Fußgängerampel Grün, zählt die Zeile die Sekunden bis Rot herunter (z. B. W/O: Rot in 4s).
-    Solange keine Anforderung vorliegt oder die Zeit noch nicht feststeht (Nachtmodus, RTW-Schaltung), zeigt die Zeile keine Zeit an.
+- [ ] **A1.1** Arduino Mega 2560 in Velxio, Kreuzung schematisch auf Breadboards wie Abbildung 1
+- [ ] **A1.2** Linksabbiegestreifen in jeder Zufahrt
+- [ ] **A1.3** Alle Signal-LEDs wie in Abbildung 1 angeordnet, Sondersignale wie Abbildung 2
+- [ ] **A1.4** Leitungen nebeneinander verlegt (Kreuzungen erlaubt)
 
-Akustische Signale (Blindenampel)
+### A2 – Verkehrs- und Fußgängerampel mit Anforderungstaster
 
-Blindenampeln helfen blinden und sehbehinderten Menschen mit akustischen Signalen, die Straße sicher zu überqueren. Ergänzen Sie die Fußgängerampeln entsprechend.
+- [ ] **A2.1** Grundzustand: eine Richtung zeigt dauerhaft Grün (Verkehr und parallele Fußgänger)
+- [ ] **A2.2** Nach Anforderung durchläuft die Verkehrsampel die Phasen aus Abbildung 3 mit den Zeiten aus Tabelle 1
+- [ ] **A2.3** Taster nur kurz drücken, kein Halten nötig (Anforderung wird gespeichert)
+- [ ] **A2.4** Fußgängerampel ohne Anforderung Rot
+- [ ] **A2.5** Fußgänger Grün, sobald die Verkehrsampel Rot zeigt (Zeiten aus Tabelle 2)
+- [ ] **A2.6** 3 Sekunden bis zum Straßenseitenwechsel
+- [ ] **A2.7** Anforderungstaster ist gelb
+- [ ] **A2.8** LCD 16x2 (I²C): Zeile 1 = Überwege N/S, Zeile 2 = Überwege W/O
+- [ ] **A2.9** Bei Rot nach Anforderung: Countdown bis Grün (`N/S: Gruen in 6s`)
+- [ ] **A2.10** Bei Grün: Countdown bis Rot (`W/O: Rot in 4s`)
+- [ ] **A2.11** Keine Zeitanzeige ohne Anforderung, im Nachtmodus und bei RTW
+- [ ] **A2.12** Buzzer an jeder Fußgängerampel (N/S und W/O je ein gemeinsamer Pin)
+- [ ] **A2.13** Fußgänger Rot: langsames Tacken (ca. 1 Ton/s)
+- [ ] **A2.14** Fußgänger Grün: schnelles Tacken (ca. 4 Töne/s)
+- [ ] **A2.15** Nachtmodus: alle Buzzer aus
 
-    Ergänzen Sie an jeder Fußgängerampel einen Buzzer. Die Buzzer der Überwege Nord/Süd bzw. West/Ost dürfen jeweils an einem gemeinsamen Pin angeschlossen werden.
-    Auffindesignal: Solange die Fußgängerampel Rot zeigt, gibt der Buzzer ein langsames, gleichmäßiges Tacken aus (z. B. ein kurzer Ton pro Sekunde). So finden blinde Menschen den Ampelmast.
-    Freigabesignal: Während der Grünphase gibt der Buzzer ein schnelles Tacken aus (z. B. vier kurze Töne pro Sekunde). Es zeigt an, dass die Straße überquert werden darf.
-    Im Nachtmodus sind alle akustischen Signale aus, damit Anwohner nicht gestört werden.
+### A3 – Abbiegepfeile
 
-Echte Blindenampeln passen zusätzlich ihre Lautstärke an die Umgebung an und geben Vibrationssignale oder tastbare Pfeile am Anforderungstaster aus. Diese Funktionen werden in der Simulation nicht umgesetzt.
+- [ ] **A3.1** Je Zufahrt ein grüner Pfeil links und rechts neben der Verkehrsampel
+- [ ] **A3.2** Pfeil erlaubt Abbiegen auch bei Rot der Zufahrt
+- [ ] **A3.3** Pfeil nur, wenn konfliktfrei (kreuzende/einmündende Ströme und betroffene Fußgänger Rot)
+- [ ] **A3.4** Pfeil erlischt mind. 3 s, bevor ein Konfliktstrom Grün bekommt
+- [ ] **A3.5** Konfliktmatrix erstellt → [docs/konfliktmatrix.md](docs/konfliktmatrix.md)
 
-<img width="880" height="520" alt="image" src="https://github.com/user-attachments/assets/e32bfa4c-d8d7-4630-bae9-6490cfeb854c" />
+### A4 – Nachtschaltung
 
-Ampelphase für Verkehrsampel 	Zeit in Sekunden
-Sicherheitszone
-(Verkehrs- und Fußgängerampel zeigen rot) 	1
-Rot 	5
-Rot-Gelb 	1
-Grün 	5
-Gelb 	2
+- [ ] **A4.1** Schwarzer Taster schaltet den Nachtmodus ein und aus
+- [ ] **A4.2** Nacht: nur Gelb blinkt an allen Verkehrsampeln, Fußgängerampeln aus
+- [ ] **A4.3** Erst der Anforderungstaster schaltet die Ampeln wieder ein
+- [ ] **A4.4** Nacht: Abbiegepfeile aus
 
-Ampelphase für Fußgängerampel 	Zeit in Sekunden
-Sicherheitszone
-(Verkehrs- und Fußgängerampel zeigen rot) 	1
-Grün 	5
-Rot 	7
+### A5 – Rettungswagen (RTW)
 
-3. Abbiegepfeile
+- [ ] **A5.1** Ein roter RTW-Taster je Fahrtrichtung
+- [ ] **A5.2** Nur die Ampel der RTW-Richtung Grün, alle anderen Verkehrs- und Fußgängerampeln Rot
+- [ ] **A5.3** RTW hat höchste Priorität im Straßenverkehr (Anforderungen lösen währenddessen nichts aus)
+- [ ] **A5.4** Während RTW alle Abbiegepfeile aus
 
-    Ergänzen Sie in jeder Zufahrt neben der Verkehrsampel je einen grünen Abbiegepfeil für Rechtsabbieger und für Linksabbieger (einfeldiger Signalgeber mit grüner LED, Abbildung 2).
-    Leuchtet ein Abbiegepfeil, dürfen Fahrzeuge nur in Pfeilrichtung abbiegen, auch wenn die Verkehrsampel der Zufahrt Rot zeigt.
-    Ein Abbiegepfeil darf nur leuchten, wenn das Abbiegen konfliktfrei ist: Alle Verkehrsströme, die den Abbiegeweg kreuzen oder in denselben Fahrstreifen einfahren, und die Fußgängerampel des überquerten Überwegs zeigen Rot.
-    Ein Abbiegepfeil erlischt mindestens 3 Sekunden, bevor ein kreuzender Verkehrsstrom oder die betroffenen Fußgänger Grün erhalten.
-    Ermitteln Sie mit einer Konfliktmatrix, wann welcher Abbiegepfeil leuchten darf, und nehmen Sie die Konfliktmatrix in Ihre Dokumentation auf.
+### A6 – Prioritäten
 
-4. Nachtschaltung
+- [ ] **A6.1** Anforderung während RTW/Nacht wird gemerkt und erst danach abgearbeitet
+- [ ] **A6.2** Grüne Ampeln laufen bei RTW sofort über Gelb auf Rot (außer der RTW-Richtung)
 
-    Für die Aktivierung und Deaktivierung des Nachtmodus ist ein Taster einzubauen.
-    Während der Nachtschaltung blinkt nur die gelbe Lampe (an allen Verkehrsampeln), die Fußgängerampel ist ausgeschaltet.
-    Erst durch Betätigung des Anforderungstasters werden die Verkehrs- und Fußgängerampeln wieder eingeschaltet.
-    Die Abbiegepfeile sind im Nachtmodus aus.
-    Der Taster für die Nachtschaltung hat die Farbe schwarz.
+### B1 – Busampel (Bonus)
 
-5. Ampelschaltung für Rettungswagen
+- [ ] **B1.1** Busampel in der Westzufahrt mit 3 weißen LEDs (Halt, Halt zu erwarten, Fahrt frei)
+- [ ] **B1.2** Blauer Bus-Anmeldetaster
+- [ ] **B1.3** Ohne Anmeldung „Halt“
+- [ ] **B1.4** Nach Anmeldung „Fahrt frei“, sobald West Grün zeigt; bei Rot 3 s Vorlauf vor dem übrigen Verkehr
+- [ ] **B1.5** 5 s „Fahrt frei“ → 2 s „Halt zu erwarten“ → „Halt“
+- [ ] **B1.6** Nacht: Busampel aus; RTW: „Halt“
 
-Ergänzen Sie die Schaltung mit einer „Grünen Welle“ für Rettungswagen (RTW).
+### B2 – Straßenbahn und Bahnübergang (Bonus)
 
-    Für die temporäre Aktivierung der RTW-Ampelschaltung ist ein Taster für jede Fahrtrichtung einzubauen („RTW-Taster“).
-    Bei Betätigung des RTW-Tasters wird nur die Verkehrsampel für die Fahrtrichtung des RTW auf Grün und alle anderen Verkehrs- und Fußgängerampeln auf Rot geschaltet.
-    Die Sonderschaltung hat im Straßenverkehr die höchste Priorität (d. h. währenddessen initiieren betätigte Anforderungstaster keine Ampelschaltung für Fußgänger).
-    Während der Sonderschaltung sind alle Abbiegepfeile aus.
-    Der Taster für die RTW-Ampelschaltung hat die Farbe rot.
+- [ ] **B2.1** Je Straßenrichtung ein Andreaskreuz mit Lichtzeichen (gelb, rot), je Gleis ein Straßenbahnsignal (3 weiße LEDs)
+- [ ] **B2.2** Alle 60 s eine Straßenbahn, abwechselnd aus West und Ost, Ablauf nach Tabelle 3
+- [ ] **B2.3** Straßenbahnsignal „Fahrt frei“ nur, solange die Lichtzeichen Rot zeigen
+- [ ] **B2.4** Vor dem Schließen räumt die Kreuzung den Bereich zwischen Gleis und Kreuzung (Schritte 1–2)
+- [ ] **B2.5** Schritte 2–7: alle Ströme in den Südarm Rot (geradeaus aus Nord, Pfeile Richtung Süd)
+- [ ] **B2.6** Bahnübergang arbeitet immer, auch bei Nacht und RTW
+- [ ] **B2.7** Bahnübergang hat Vorrang: RTW über den geschlossenen Übergang wartet; RTW unterbricht den Bahnablauf nie
 
-6. Prioritätsbehandlung
+## Zeitvorgaben
 
-    Wenn die RTW-Ampelschaltung aktiv ist, kann der Anforderungstaster für die Fußgängerampel betätigt werden. Die jeweiligen Ampelphasen werden aber erst durchlaufen, wenn die RTW-Ampelschaltung inaktiv ist (gleiches gilt für den Nachtmodus).
-    Ampeln, die Grün anzeigen, durchlaufen sofort nach Aktivierung der RTW-Ampelschaltung die jeweiligen Phasen und wechseln auf Rot (bis auf die Ampel, aus der der RTW kommt).
+<p align="center">
+  <img width="400" alt="Abbildung 3: Ampelphasen" src="https://github.com/user-attachments/assets/e32bfa4c-d8d7-4630-bae9-6490cfeb854c" /><br>
+  <em>Abbildung 3: Phasen der Verkehrsampel</em>
+</p>
 
-7. Dokumentation
+| Tabelle 1: Verkehrsampel | s | | Tabelle 2: Fußgängerampel | s |
+|---|---:|---|---|---:|
+| Sicherheitszone (alles Rot) | 1 | | Sicherheitszone (alles Rot) | 1 |
+| Rot | 5 | | Grün | 5 |
+| Rot-Gelb | 1 | | Rot | 7 |
+| Grün | 5 | | | |
+| Gelb | 2 | | | |
 
-Dokumentieren Sie die Planung und Umsetzung Ihrer Projektarbeit. Die Anforderungen an Formalia und Inhalt der Dokumentation sowie deren Bewertung finden Sie in den Bewertungskriterien (Kapitel 3). Die Bewertungskriterien finden Sie auf der Startseite des Kurses.
+*Tabelle 3: Ablauf am Bahnübergang (alle 60 s)*
 
-Setzen Sie beide Bonusaufgaben vollständig um, entfällt die Dokumentation.
-Bonusaufgaben
+| Schritt | Zustand | s |
+|---:|---|---:|
+| 1 | Ost-West über Gelb + Sicherheitszone auf Rot, Südzufahrt über Rot-Gelb auf Grün | 4 |
+| 2 | Räumen: Süd Grün, alle Ströme in den Südarm Rot | 6 |
+| 3 | Lichtzeichen Gelb | 3 |
+| 4 | Lichtzeichen Rot, Straßenbahn „Halt“ (Sicherheitszeit) | 2 |
+| 5 | Straßenbahn „Fahrt frei“ | 8 |
+| 6 | Straßenbahn „Halt zu erwarten“ | 2 |
+| 7 | Straßenbahn „Halt“ (Räumzeit) | 2 |
+| 8 | Lichtzeichen aus, Kreuzung zurück in den Grundzustand | Rest |
 
-Die Bonusaufgaben B1 und B2 sind freiwillig. Setzen Sie beide vollständig um, müssen Sie keine Dokumentation abgeben. Für die Bonusaufgaben ergänzen Sie die Kreuzung um die Busspur, die Straßenbahn und den Bahnübergang aus Abbildung 1.
-B1. Busampel
+Wie wir diese Zeiten zu einem Ablauf zusammensetzen: [docs/zeitablauf.md](docs/zeitablauf.md).
 
-    Die Busspur in der Westzufahrt erhält eine eigene Busampel mit drei weißen LEDs (Abbildung 2): waagerechter Balken für „Halt“, Punkt für „Halt zu erwarten“ und senkrechter Balken für „Fahrt frei“.
-    Ein Bus-Anmeldetaster simuliert die Funkanmeldung eines Busses. Der Taster hat die Farbe blau.
-    Ohne Anmeldung zeigt die Busampel „Halt“.
-    Nach der Anmeldung zeigt die Busampel „Fahrt frei“, sobald die Verkehrsampel der Westzufahrt Grün zeigt. Zeigt sie Rot, erhält der Bus 3 Sekunden vor den übrigen Fahrzeugen der Westzufahrt „Fahrt frei“ (Vorlauf), damit er vor ihnen losfahren kann.
-    Nach 5 Sekunden „Fahrt frei“ zeigt die Busampel 2 Sekunden „Halt zu erwarten“ und anschließend wieder „Halt“.
-    Im Nachtmodus ist die Busampel aus. Während der RTW-Schaltung zeigt sie „Halt“.
+## Unsere Festlegungen
 
-B2. Straßenbahn und Bahnübergang
+Die Aufgabenstellung lässt Punkte offen. Hier steht, wie wir sie auslegen und warum. Begründung und Alternativen: [docs/entscheidungen.md](docs/entscheidungen.md).
 
-Im Süden kreuzt eine Straßenbahn auf einem eigenen Bahnkörper die Straße. Ein solcher Bahnübergang ist mit Andreaskreuzen gekennzeichnet, die Straßenbahn hat dort Vorrang. Gesichert wird er durch Lichtzeichen, die erst Gelb und dann Rot zeigen.
+| Nr. | Festlegung | Begründung |
+|---|---|---|
+| F1 | **Grundzustand:** West-Ost-Verkehr Grün, Nord-Süd Rot. Überwege N/S Grün, Überwege W/O Rot. | Abbildung 1 zeigt genau diesen Zustand; B2 Schritt 1 startet ebenfalls mit „Ost-West wechselt auf Rot“. |
+| F2 | Nord- und Südampel bekommen **eigene Pins** (nicht parallel geschaltet). | RTW schaltet nur die eigene Fahrtrichtung Grün (A5.2), B2 schaltet nur die Südzufahrt Grün. |
+| F3 | Fußgängerampeln werden in **zwei Gruppen** geschaltet: N/S und W/O. | Passt zu den zwei LCD-Zeilen (A2.8) und den zwei Buzzer-Pins (A2.12). |
+| F4 | **Priorität:** Bahnübergang > RTW > Nacht > Fußgängeranforderung. | B2.7, A5.3, A6.1. Anforderungen gehen nie verloren, sie werden gespeichert. |
+| F5 | Die **3 s bis zum Straßenseitenwechsel** sind die Wartezeit zwischen Tastendruck und Beginn der Gelbphase. | Dann passt das LCD-Beispiel: 3 s warten + 2 s Gelb + 1 s Sicherheitszone = `Gruen in 6s`. |
+| F6 | Programm als **Zustandsautomat mit `millis()`**, kein `delay()`. | Während einer Phase müssen Taster, LCD-Countdown, Buzzer-Takt und Bahnübergang weiterlaufen. |
 
-    Bauen Sie den Bahnübergang wie in Abbildung 1 auf: je Fahrtrichtung der Straße ein Andreaskreuz mit Lichtzeichen (gelbe und rote LED) und je Gleis ein Straßenbahnsignal mit drei weißen LEDs (Abbildung 2).
-    Alle 60 Sekunden überquert eine Straßenbahn den Bahnübergang, abwechselnd aus Westen und aus Osten. Der Ablauf ist in Tabelle 3 festgelegt.
-    Das Straßenbahnsignal zeigt „Fahrt frei“ nur, solange die Lichtzeichen für den Straßenverkehr Rot zeigen.
-    Stau vermeiden: Wartende Fahrzeuge dürfen nicht auf den Gleisen stehen. Vor dem Schließen räumt die Kreuzungsampel deshalb den Bereich zwischen Bahnübergang und Kreuzung (Tabelle 3, Schritte 1 und 2).
-    Solange der Bahnübergang geschlossen ist (Schritte 2 bis 7), zeigen alle Ströme Rot, die in den Südarm einfahren (geradeaus aus Norden, Abbiegepfeile in Richtung Süden). Alle anderen Ströme dürfen nach den üblichen Regeln Grün erhalten.
-    Bahnübergang und Straßenbahnsignale arbeiten immer, auch im Nachtmodus und während der RTW-Schaltung.
-    Der Bahnübergang hat immer Vorrang. Eine RTW-Schaltung, die Fahrzeuge über den geschlossenen Bahnübergang führen würde, wird erst ausgeführt, wenn der Bahnübergang wieder frei ist. Eine RTW-Schaltung darf den Ablauf am Bahnübergang nicht unterbrechen.
+## Offene Fragen an die Lehrkraft
 
+- [ ] Wird bei einer Fußgängeranforderung nur West-Ost unterbrochen, oder wechselt die Kreuzung komplett auf Nord-Süd-Grün? (Tabelle 1 passt besser zur ersten Variante, siehe [docs/zeitablauf.md](docs/zeitablauf.md).)
+- [ ] Stimmt unsere Auslegung der „3 Sekunden bis zum Straßenseitenwechsel“ (F5)?
+- [ ] Wie endet die RTW-Schaltung: nach fester Zeit oder durch erneuten Tastendruck?
+- [ ] Reicht ein Anforderungstaster für alle Überwege, oder ist je Gruppe (N/S, W/O) einer gemeint?
+- [ ] Dürfen mehrere LEDs/Buzzer einer Gruppe parallel an einem Pin hängen (Fußgängerampeln, Andreaskreuze)?
 
-Tabelle 3: Ablauf am Bahnübergang (Beginn alle 60 Sekunden)
-Schritt 	Zustand 	Zeit in Sekunden
-1 	Kreuzung umschalten: Die Ost-West-Richtung wechselt über Gelb und die Sicherheitszone auf Rot, die Südzufahrt über Rot-Gelb auf Grün (Zeiten aus Tabelle 1). 	4
-2 	Räumen: Die Südzufahrt zeigt Grün, damit Fahrzeuge zwischen Bahnübergang und Kreuzung abfließen. Alle Ströme in den Südarm zeigen Rot. 	6
-3 	Lichtzeichen am Bahnübergang zeigen Gelb. 	3
-4 	Lichtzeichen zeigen Rot, Straßenbahnsignal zeigt „Halt“ (Sicherheitszeit). 	2
-5 	Straßenbahnsignal zeigt „Fahrt frei“, die Straßenbahn überquert den Bahnübergang. 	8
-6 	Straßenbahnsignal zeigt „Halt zu erwarten“, Lichtzeichen bleiben Rot. 	2
-7 	Straßenbahnsignal zeigt „Halt“, Lichtzeichen bleiben Rot (Räumzeit der Straßenbahn). 	2
-8 	Lichtzeichen aus, der Bahnübergang ist frei. Die Kreuzung kehrt in den Grundzustand zurück. 	bis zum nächsten Zyklus
+## Projektstruktur
+
+```text
+ArduinoMergan/
+├── README.md                  Projektübersicht (diese Datei)
+├── docs/
+│   ├── aufgabenstellung.md    Originaltext der Aufgabe mit Abbildungen
+│   ├── hardware.md            Bauteile und Pinbelegung
+│   ├── zustaende.md           Zustandsdiagramme (Betriebsmodi, Bahnübergang, Bus)
+│   ├── ablauf.md              Ablauf von loop() und Gliederung des Codes
+│   ├── zeitablauf.md          Phasen und Zeiten als Zeitstrahl
+│   ├── konfliktmatrix.md      Konfliktmatrix für die Abbiegepfeile
+│   ├── entscheidungen.md      Entscheidungslog
+│   └── ki-protokoll.md        Protokoll der KI-Nutzung
+└── src/                       Quelltext (folgt), Export als .vlx
+```
+
+## Velxio starten
+
+Velxio läuft lokal als Docker-Container (Anleitung im Moodle-Kurs: „Installation des Schaltplansimulators Velxio“).
+
+```powershell
+docker start velxio
+```
+
+Danach im Browser <http://localhost:3080> öffnen, Board **Arduino Mega 2560** wählen. Nach dem Arbeiten:
+
+```powershell
+docker stop velxio
+```
+
+Projekt am Ende jeder Sitzung als `.vlx` exportieren und hier im Repo ablegen. Dokumentation: <https://velxio.dev/docs/>.
+
+## Arbeitsweise und KI-Nutzung
+
+Wir nutzen KI (Claude) als Werkzeug. Jede Zeile muss von uns erklärt werden können. Damit der eigene Anteil sichtbar ist, halten wir uns an diese Regeln:
+
+1. **Erst planen, dann programmieren.** Zustände, Zeitablauf und Konfliktmatrix entstehen vor dem Code ([docs/](docs/)).
+2. **Wir entscheiden.** Die KI schlägt Optionen vor, wir wählen aus und begründen die Wahl im [Entscheidungslog](docs/entscheidungen.md).
+3. **Konfliktmatrix selbst erarbeiten.** Wir füllen sie aus, die KI prüft nur.
+4. **Kleine Schritte.** Code entsteht in Meilensteinen (M1–M9), jeder wird in Velxio getestet und einzeln committet.
+5. **Einfacher Code.** Keine Klassen, keine Zeiger, deutsche Namen, Funktionen von höchstens etwa 30 Zeilen, ein Kommentar je Block („was“ und „warum“).
+6. **Transparenz.** Was die KI beigetragen hat und was wir geändert oder verworfen haben, steht im [KI-Protokoll](docs/ki-protokoll.md).
+7. **Beide erklären.** Jeder Code-Block wird von einer Person in eigenen Worten erklärt (`docs/code-erklaerung.md`, folgt).
+
+### Meilensteine
+
+| M | Inhalt | Anforderungen |
+|---|---|---|
+| M1 | Aufbau in Velxio, alle LEDs testweise an | A1 |
+| M2 | Grundzustand + Fußgängerzyklus | A2.1–A2.7 |
+| M3 | LCD-Countdown | A2.8–A2.11 |
+| M4 | Blindenampel (Buzzer) | A2.12–A2.15 |
+| M5 | Abbiegepfeile | A3 |
+| M6 | Nachtschaltung | A4 |
+| M7 | RTW + Prioritäten | A5, A6 |
+| M8 | Busampel | B1 |
+| M9 | Bahnübergang | B2 |
