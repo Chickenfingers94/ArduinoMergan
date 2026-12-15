@@ -85,7 +85,7 @@ Jeder Schritt steht in eigenen Dateien in [`src/ArduinoMergan/`](src/ArduinoMerg
 3. Einen Meilenstein umsetzen, in Velxio testen ([Tests](docs/tests.md)) und committen, z. B. `M2: Grundzustand (A2.1)`. GitHub prüft bei jedem Push automatisch, ob der Code kompiliert.
 4. Am Ende jeder Sitzung das Projekt als `.vlx` exportieren und im Ordner `velxio/` ablegen.
 
-Wir nutzen KI als Werkzeug. Was von ihr kommt und was wir selbst entschieden haben, steht im [KI-Protokoll](docs/ki-protokoll.md) und im [Entscheidungslog](docs/entscheidungen.md).
+Wir nutzen KI als Werkzeug. Was von ihr kommt und was wir selbst entschieden haben, steht im [KI-Protokoll](docs/ki-protokoll.md) und im [Entscheidungslog](docs/entscheidungen.md). Regeln für KI-Assistenten: [CLAUDE.md](CLAUDE.md).
 
 ## Mehr Details
 
