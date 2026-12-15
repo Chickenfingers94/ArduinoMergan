@@ -1,7 +1,7 @@
-# Anforderungen, Festlegungen und offene Fragen
+# Anforderungen
 
 Jede Anforderung hat eine ID. Die IDs stehen in den Code-Kommentaren und in den Commit-Nachrichten. Abgehakt wird erst, wenn die Anforderung in Velxio getestet ist.
-Originaltext mit allen Abbildungen und Zeittabellen: [aufgabenstellung.md](aufgabenstellung.md).
+Originaltext mit Abbildungen und Zeittabellen: [aufgabenstellung.md](aufgabenstellung.md). Wie wir offene Punkte auslegen: [entscheidungen.md](entscheidungen.md). Wie wir testen: [tests.md](tests.md).
 
 ## A1 – Kreuzung aufbauen
 
@@ -73,24 +73,3 @@ Originaltext mit allen Abbildungen und Zeittabellen: [aufgabenstellung.md](aufga
 - [ ] **B2.5** Schritte 2–7: alle Ströme in den Südarm Rot (geradeaus aus Nord, Pfeile Richtung Süd)
 - [ ] **B2.6** Bahnübergang arbeitet immer, auch bei Nacht und RTW
 - [ ] **B2.7** Bahnübergang hat Vorrang: RTW über den geschlossenen Übergang wartet; RTW unterbricht den Bahnablauf nie
-
-## Unsere Festlegungen
-
-Die Aufgabenstellung lässt Punkte offen. So legen wir sie aus (Alternativen: [entscheidungen.md](entscheidungen.md)).
-
-| Nr. | Festlegung | Begründung |
-|---|---|---|
-| F1 | **Grundzustand:** West-Ost Grün, Nord-Süd Rot. Überwege N/S Grün, Überwege W/O Rot. | Abbildung 1 zeigt diesen Zustand; B2 Schritt 1 beginnt mit „Ost-West wechselt auf Rot“. |
-| F2 | Nord- und Südampel bekommen **eigene Pins**. | RTW (A5.2) und Bahnübergang (B2) schalten nur eine Zufahrt Grün. |
-| F3 | Fußgängerampeln in **zwei Gruppen**: N/S und W/O. | Passt zu den zwei LCD-Zeilen (A2.8) und den zwei Buzzer-Pins (A2.12). |
-| F4 | **Priorität:** Bahnübergang > RTW > Nacht > Fußgänger. | B2.7, A5.3, A6.1. Anforderungen werden gemerkt. |
-| F5 | **3 s bis zum Straßenseitenwechsel** = Wartezeit nach Tastendruck bis Gelb. | 3 s + 2 s Gelb + 1 s Sicherheitszone = `Gruen in 6s` (LCD-Beispiel). |
-| F6 | **Zustandsautomat mit `millis()`**, kein `delay()`. | Taster, LCD, Buzzer und Bahnübergang müssen gleichzeitig weiterlaufen. |
-
-## Offene Fragen an die Lehrkraft
-
-- [ ] Wird bei einer Fußgängeranforderung nur West-Ost unterbrochen, oder wechselt die Kreuzung auf Nord-Süd? ([zeitablauf.md](zeitablauf.md))
-- [ ] Stimmt unsere Auslegung der „3 Sekunden bis zum Straßenseitenwechsel“ (F5)?
-- [ ] Wie endet die RTW-Schaltung: nach fester Zeit oder durch erneuten Tastendruck?
-- [ ] Reicht ein Anforderungstaster für alle Überwege, oder ist je Gruppe (N/S, W/O) einer gemeint?
-- [ ] Dürfen mehrere LEDs/Buzzer einer Gruppe parallel an einem Pin hängen?

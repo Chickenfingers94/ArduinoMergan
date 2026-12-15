@@ -4,7 +4,7 @@
 //
 // Aufbau: Jedes Modul steht in einer eigenen .h-Datei und wird hier
 // eingebunden. Die Module tauschen Daten nur über zustand.h aus.
-// Ablauf von loop(): siehe docs/ablauf.md
+// Ablauf und Supervisor: README.md, Details: docs/architektur.md
 // =============================================================
 
 #include "config.h"       // Pins und Zeiten

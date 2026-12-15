@@ -1,5 +1,7 @@
 # ArduinoMergan – Ampelsteuerung einer Kreuzung
 
+[![Kompilieren](https://github.com/Chickenfingers94/ArduinoMergan/actions/workflows/kompilieren.yml/badge.svg)](https://github.com/Chickenfingers94/ArduinoMergan/actions/workflows/kompilieren.yml)
+
 Projektarbeit LF7 (ITS25-1): Ein **Arduino Mega 2560** steuert im Simulator **[Velxio](https://velxio.dev/docs/)** eine Kreuzung mit Verkehrs- und Fußgängerampeln, Abbiegepfeilen, Nachtschaltung, Rettungswagen-Vorrang, Busampel und Bahnübergang.
 
 **Team:** Lennart Fricke · *Partner/in: TODO* · **Abgabe:** 20.12.2026, 20:00 Uhr als `2026-12-20_Projekt_Vorname-Nachname.vlx`
@@ -32,7 +34,7 @@ Der Supervisor entscheidet in jedem Durchlauf, welcher **Modus** gilt. Er fragt 
 
 ```mermaid
 flowchart TD
-    START(["Supervisor"]) --> B{"Bahnübergang<br>schließt?"}
+    START(["Supervisor"]) --> B{"Bahnübergang schließt<br>und nicht Nacht?"}
     B -->|ja| MB["Bahn-Räumung<br>Süd Grün, Südarm gesperrt"]
     B -->|nein| R{"RTW-Taster<br>gedrückt?"}
     R -->|ja| MR["RTW<br>nur RTW-Richtung Grün"]
@@ -45,8 +47,8 @@ flowchart TD
 
 Drei Regeln dazu:
 
-- **Nichts geht verloren.** Ein Tastendruck wird gemerkt und später abgearbeitet, wenn gerade ein wichtigerer Modus läuft.
-- **Der Bahnübergang läuft immer**, alle 60 s, auch bei Nacht und RTW. Der Supervisor fragt nur ab, ob er gerade schließt.
+- **Nichts geht verloren.** Ein Tastendruck wird gemerkt und abgearbeitet, sobald kein wichtigerer Modus mehr läuft. Unterbricht der Bahnübergang einen Ablauf, wird er danach wiederholt.
+- **Der Bahnübergang läuft immer**, alle 60 s, auch bei Nacht und RTW. Der Supervisor fragt nur ab, ob er gerade schließt. Nachts blinkt die Kreuzung dabei weiter.
 - **Der Supervisor schaltet keine LEDs.** Er wählt nur den Modus, und der Ablauf des Modus füllt das Sollbild.
 
 ## 3. Der Code
@@ -78,9 +80,10 @@ Jeder Schritt steht in eigenen Dateien in [`src/ArduinoMergan/`](src/ArduinoMerg
 
 ## 5. Mitarbeiten
 
-1. Velxio starten: `docker start velxio`, dann <http://localhost:3080> öffnen und das Board **Arduino Mega 2560** wählen.
+1. Docker Desktop starten, dann `docker start velxio`, <http://localhost:3080> öffnen und das Board **Arduino Mega 2560** wählen.
 2. Jede Datei aus `src/ArduinoMergan/` in Velxio mit gleichem Namen anlegen. Unter **Libraries** die Bibliothek **LiquidCrystal I2C** installieren.
-3. Einen Meilenstein umsetzen, in Velxio testen, committen und die `.vlx` exportieren.
+3. Einen Meilenstein umsetzen, in Velxio testen ([Tests](docs/tests.md)) und committen, z. B. `M2: Grundzustand (A2.1)`. GitHub prüft bei jedem Push automatisch, ob der Code kompiliert.
+4. Am Ende jeder Sitzung das Projekt als `.vlx` exportieren und im Ordner `velxio/` ablegen.
 
 Wir nutzen KI als Werkzeug. Was von ihr kommt und was wir selbst entschieden haben, steht im [KI-Protokoll](docs/ki-protokoll.md) und im [Entscheidungslog](docs/entscheidungen.md).
 
@@ -88,10 +91,12 @@ Wir nutzen KI als Werkzeug. Was von ihr kommt und was wir selbst entschieden hab
 
 | Dokument | Inhalt |
 |---|---|
-| [Anforderungen](docs/anforderungen.md) | Checkliste mit IDs, unsere Festlegungen, offene Fragen |
+| [Anforderungen](docs/anforderungen.md) | Checkliste aller Anforderungen mit IDs |
+| [Entscheidungen](docs/entscheidungen.md) | wie wir offene Punkte auslegen, offene Fragen an die Lehrkraft |
 | [Aufgabenstellung](docs/aufgabenstellung.md) | Originaltext mit Abbildungen und Zeittabellen |
-| [Architektur](docs/architektur.md) | Module, Datenfluss, Abweichungen vom ersten Entwurf |
+| [Architektur](docs/architektur.md) | Module, Techniken, Regeln für den Code |
 | [Zustände](docs/zustaende.md) | Zustandsdiagramme: Ampel, Modi, Bahnübergang, Bus |
 | [Zeitablauf](docs/zeitablauf.md) | Fußgängerzyklus (Variante A/B), Bahnübergang als Zeitstrahl |
 | [Konfliktmatrix](docs/konfliktmatrix.md) | Wann welcher Abbiegepfeil leuchten darf |
 | [Hardware](docs/hardware.md) | Bauteile und Pinbelegung |
+| [Tests](docs/tests.md) | Testprotokoll je Meilenstein |

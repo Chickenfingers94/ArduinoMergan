@@ -7,7 +7,7 @@
 // Warum: Grundzustand wird von mehreren Modi gebraucht (Start, nach
 //        Fußgängerzyklus, nach Nacht, nach RTW, nach Bahnübergang).
 // Anforderungen: A2.1, A2.4
-// Festlegung: F1 – West-Ost Grün, Nord-Süd Rot, Überwege N/S Grün
+// Entscheidung: E1 – West-Ost Grün, Nord-Süd Rot, Überwege N/S Grün
 // =============================================================
 #pragma once
 #include "zustand.h"
@@ -22,7 +22,7 @@ void nordSuedSetzen(KfzSignal signal) {
   // TODO M2
 }
 
-// Schreibt den Grundzustand (F1) ins Sollbild.
+// Schreibt den Grundzustand (E1) ins Sollbild.
 void grundzustandSetzen() {
   // TODO M2: West-Ost Grün, Nord-Süd Rot, fussNS Grün, fussWO Rot,
   //          keine Countdowns auf dem LCD

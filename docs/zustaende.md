@@ -1,6 +1,6 @@
 # Zustandsdiagramme
 
-> **Status: Entwurf zur gemeinsamen Prüfung.** Die Diagramme sind die Vorlage für den Code: Jeder Zustand wird ein Wert in einem `enum`, jeder Pfeil eine `if`-Bedingung.
+Die Diagramme sind die Vorlage für den Code: Jeder Zustand wird ein Wert in einem `enum`, jeder Pfeil eine `if`-Bedingung.
 
 Die Steuerung besteht aus **drei Automaten**, die in jedem `loop()`-Durchlauf nacheinander aktualisiert werden:
 
@@ -10,7 +10,7 @@ Die Steuerung besteht aus **drei Automaten**, die in jedem `loop()`-Durchlauf na
 
 ## 1. Eine einzelne Verkehrsampel
 
-Jede Verkehrsampel durchläuft immer dieselbe Reihenfolge (Abbildung 3). Rot und Grün dauern so lange, wie der Modus es verlangt. Rot-Gelb und Gelb haben feste Zeiten.
+Jede Verkehrsampel hält immer diese Reihenfolge ein (Abbildung 3). Rot und Grün dauern so lange, wie der Modus es verlangt; Rot-Gelb und Gelb haben feste Zeiten. Jede Phasentabelle im Code muss diese Regel einhalten.
 
 ```mermaid
 stateDiagram-v2
@@ -27,17 +27,19 @@ stateDiagram-v2
 
 ## 2. Betriebsmodus der Kreuzung
 
+Welcher Modus gewinnt, entscheidet der Supervisor nach Priorität (README, Abschnitt 2). Dieses Diagramm zeigt, welche Wechsel es gibt.
+
 ```mermaid
 stateDiagram-v2
-    state "Grundzustand<br>W-O Grün, N-S Rot<br>Überwege N/S Grün" as Grund
-    state "Fußgängerzyklus<br>(Ablauf in zeitablauf.md)" as Fuss
-    state "Nacht<br>Gelb blinkt, Rest aus" as Nacht
+    state "Grundzustand<br>W-O Grün, N-S Rot" as Grund
+    state "Fußgängerzyklus" as Fuss
+    state "Nacht<br>Gelb blinkt" as Nacht
     state "RTW<br>nur RTW-Richtung Grün" as RTW
-    state "Bahn-Räumung<br>Süd Grün, Südarm gesperrt" as Bahn
+    state "Bahn-Räumung<br>Südarm gesperrt" as Bahn
 
     [*] --> Grund
     Grund --> Fuss : Anforderung gemerkt
-    Fuss --> Grund : Zyklus beendet
+    Fuss --> Grund : Zyklus fertig
 
     Grund --> Nacht : Nachttaster
     Fuss --> Nacht : Nachttaster
@@ -46,27 +48,23 @@ stateDiagram-v2
     Grund --> RTW : RTW-Taster
     Fuss --> RTW : RTW-Taster
     Nacht --> RTW : RTW-Taster
-    RTW --> Grund : RTW beendet
+    RTW --> Grund : Zeit um
 
-    Grund --> Bahn : Bahnübergang startet (alle 60 s)
-    Fuss --> Bahn : Bahnübergang startet
-    Bahn --> Grund : Bahnübergang frei
+    Grund --> Bahn : Bahn schließt
+    Fuss --> Bahn : Bahn schließt
+    RTW --> Bahn : Bahn schließt
+    Bahn --> Grund : Bahn frei
 ```
 
-**Prioritäten (F4):** Bahnübergang > RTW > Nacht > Fußgängeranforderung.
-
-| Situation | Verhalten | Anforderung |
+| Situation | Verhalten | Quelle |
 |---|---|---|
-| Anforderung während RTW oder Nacht | wird gespeichert, startet erst danach | A6.1 |
-| RTW-Taster, eine andere Richtung hat Grün | diese läuft sofort über Gelb auf Rot | A6.2 |
-| RTW würde über den geschlossenen Bahnübergang führen | RTW wartet, bis der Bahnübergang frei ist | B2.7 |
-| Bahnübergang startet während RTW | Bahnablauf läuft trotzdem; Kreuzung bleibt im RTW, solange der RTW nicht in den Südarm fährt | B2.6, B2.7 |
+| Anforderung während RTW, Nacht oder Bahn | wird gemerkt, startet danach | A6.1 |
+| RTW-Taster, andere Richtung hat Grün | diese läuft sofort über Gelb auf Rot | A6.2 |
+| Bahn schließt während Fußgängerzyklus oder RTW | wird unterbrochen, Anforderung bleibt gemerkt | E11, E13 |
+| Bahn schließt bei Nacht | Kreuzung blinkt weiter, nur der Bahnübergang schaltet | E12 |
+| Nach RTW mit aktivem Nachtmodus | zurück in die Nacht (der Supervisor prüft `nachtAktiv`) | E4 |
 
-### Noch zu entscheiden
-
-- [ ] Wie endet RTW? Vorschlag: nach fester Zeit (z. B. 10 s) – einfacher als erneuter Tastendruck.
-- [ ] Wohin nach Nacht → Anforderung: direkt in den Grundzustand oder gleich in den Fußgängerzyklus?
-- [ ] Was passiert mit einem laufenden Fußgängerzyklus, wenn der Bahnübergang startet? Vorschlag: Zyklus zu Ende laufen lassen, Bahn-Räumung wartet (Tabelle 3 nennt Schritt 1 als Umschaltung, nicht als Abbruch). **Achtung:** Der Bahnablauf darf sich nicht beliebig verschieben – prüfen!
+Jeder Wechsel auf Rot läuft über Gelb und die Sicherheitszone (Diagramm 1).
 
 ## 3. Bahnübergang (läuft immer)
 
@@ -117,4 +115,4 @@ stateDiagram-v2
     Aus --> Halt : Nacht beendet
 ```
 
-Während RTW wird die Busampel auf „Halt“ gezwungen (B1.6). Offen: Bleibt eine Busanmeldung bei Nacht/RTW gespeichert?
+Während RTW zeigt die Busampel „Halt“ (B1.6). Eine Busanmeldung bleibt bei Nacht und RTW gemerkt (E17).

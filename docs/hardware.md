@@ -1,13 +1,13 @@
 # Hardware: Bauteile und Pinbelegung
 
-> **Status: Entwurf.** Die Pinbelegung ist ein Vorschlag. Bitte prüfen und Änderungen im [Entscheidungslog](entscheidungen.md) festhalten.
+Die Pinbelegung ist ein Vorschlag. Änderungen zuerst hier und in `src/ArduinoMergan/config.h` eintragen.
 
 ## Bauteilliste
 
 | Baugruppe | Anzahl | Bauteil | Hinweis |
 |---|---:|---|---|
 | Steuerung | 1 | Arduino Mega 2560 | 54 digitale Pins, I²C an Pin 20/21 |
-| Verkehrsampeln | 4 × 3 | LED rot, gelb, grün | je Zufahrt N, O, S, W eigene Pins (F2) |
+| Verkehrsampeln | 4 × 3 | LED rot, gelb, grün | je Zufahrt N, O, S, W eigene Pins (E2) |
 | Abbiegepfeile | 4 × 2 | LED grün | je Zufahrt links + rechts |
 | Fußgängerampeln | 8 × 2 | LED rot, grün | 2 Ampeln je Überweg; 2 Gruppen (N/S, W/O) |
 | Blindenampel | 8 | Buzzer | einer je Fußgängerampel; 1 Pin je Gruppe |

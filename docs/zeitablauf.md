@@ -1,12 +1,12 @@
 # Zeitablauf
 
-> **Status: Entwurf, zwei Varianten zur Entscheidung.** Bitte die Rechnungen nachprüfen, bevor wir uns festlegen. Das Ergebnis wird 1:1 zur Phasentabelle im Code.
+> Zwei Varianten zur Entscheidung (E8). Bitte die Rechnungen nachprüfen. Das Ergebnis wird 1:1 zur Phasentabelle in `fussgaenger.h`.
 
 Alle Zeitstrahlen beginnen bei **t = 0 s = Druck auf den Anforderungstaster** im Grundzustand.
 
 ## Was die Vorgaben verraten
 
-- Das LCD-Beispiel `Gruen in 6s` passt genau zu: **3 s Wartezeit + 2 s Gelb + 1 s Sicherheitszone = 6 s** (Festlegung F5).
+- Das LCD-Beispiel `Gruen in 6s` passt genau zu: **3 s Wartezeit + 2 s Gelb + 1 s Sicherheitszone = 6 s** (E5).
 - Tabelle 1 nennt für die Verkehrsampel **Sicherheitszone 1 s + Rot 5 s**. Tabelle 2 nennt für die Fußgänger **Grün 5 s**. Die Fußgänger sind also genau so lange grün, wie die Verkehrsampel nach der Sicherheitszone rot ist.
 - Tabelle 2 „Rot 7 s“ verstehen wir als Mindest-Rotzeit der Fußgänger, bevor eine neue Anforderung wieder Grün bringt (= Rot-Gelb 1 s + Mindestgrün 5 s des Verkehrs + 1 s).
 
@@ -81,7 +81,7 @@ gantt
 | LCD `W/O: Gruen in 6s` bei t = 0 | passt |
 | Stärke | realistischer, beide Richtungen kommen dran |
 
-**Entscheidung:** ☐ Variante A ☐ Variante B → im [Entscheidungslog](entscheidungen.md) festhalten (vorher Lehrkraft fragen, siehe README).
+**Entscheidung:** ☐ Variante A ☐ Variante B → offene Frage E8 in [entscheidungen.md](entscheidungen.md), vorher Lehrkraft fragen.
 
 ## Bahnübergang aus dem Grundzustand (B2)
 
@@ -113,4 +113,4 @@ gantt
 
 Schritt 1 setzt sich aus Tabelle 1 zusammen: **2 s Gelb + 1 s Sicherheitszone + 1 s Rot-Gelb = 4 s**.
 
-**Beobachtung (bitte prüfen):** Während der Schritte 2–7 darf kein Strom in den Südarm fahren. Die West-Hauptampel erlaubt aber auch Rechtsabbieger nach Süden, die Ost-Hauptampel Linksabbieger nach Süden. Deshalb müssen West und Ost bis Schritt 7 Rot bleiben, nicht nur Nord.
+**Wichtig:** Während der Schritte 2–7 darf kein Strom in den Südarm fahren. Die West-Hauptampel erlaubt aber auch Rechtsabbieger nach Süden, die Ost-Hauptampel Linksabbieger nach Süden. Deshalb müssen West und Ost bis Schritt 7 Rot bleiben, nicht nur Nord.

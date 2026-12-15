@@ -1,0 +1,11 @@
+# Build-Ausgaben von arduino-cli / Arduino IDE
+build/
+*.hex
+*.elf
+*.bin
+
+# Editor und Betriebssystem
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

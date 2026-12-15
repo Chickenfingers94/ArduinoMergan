@@ -65,7 +65,7 @@ const unsigned long ZEIT_GELB            = 2000;
 const unsigned long ZEIT_FUSS_GRUEN   = 5000;
 const unsigned long ZEIT_FUSS_ROT_MIN = 7000;
 
-// Festlegung F5: Wartezeit nach Tastendruck bis Gelb
+// E5: Wartezeit nach Tastendruck bis Gelb
 const unsigned long ZEIT_WARTEN_NACH_TASTER = 3000;
 
 // A3.4: Pfeil erlischt mindestens so lange vor Konflikt-Grün
@@ -74,7 +74,7 @@ const unsigned long ZEIT_PFEIL_VORLAUF_AUS = 3000;
 // Nacht: Blinktakt Gelb (Annahme, nicht vorgegeben)
 const unsigned long ZEIT_BLINKEN = 500;
 
-// RTW: Dauer der Sonderschaltung (Annahme, offene Frage an Lehrkraft)
+// RTW: Dauer der Sonderschaltung (Annahme, offene Frage E14)
 const unsigned long ZEIT_RTW_GRUEN = 10000;
 
 // Blindenampel: Takt bei Rot (1 Ton/s), bei Grün (4 Töne/s), Tonlänge

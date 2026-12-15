@@ -4,7 +4,7 @@
 //
 // Was:   Die beiden Sonderbetriebsarten der Kreuzung.
 // Warum: Beide ersetzen den Normalbetrieb komplett und werden vom
-//        Supervisor nach Priorität ausgewählt (F4).
+//        Supervisor nach Priorität ausgewählt (E4).
 // Anforderungen: A4.1–A4.4, A5.1–A5.4, A6.2
 // =============================================================
 #pragma once
@@ -23,6 +23,7 @@ void nachtAblauf() {
 // Gibt true zurück, wenn die Sonderschaltung beendet ist.
 bool rtwAblauf() {
   // TODO M7: Schritte: andere Ampeln Gelb -> Sicherheitszone ->
-  //          RTW-Richtung Rot-Gelb -> Grün für ZEIT_RTW_GRUEN
+  //          RTW-Richtung Rot-Gelb -> Grün für ZEIT_RTW_GRUEN (E14);
+  //          am Ende rtwRichtung = KEINE_RICHTUNG
   return false;
 }

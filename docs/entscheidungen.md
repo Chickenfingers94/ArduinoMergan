@@ -1,84 +1,33 @@
-# Entscheidungslog
+# Entscheidungen
 
-Jede Entscheidung, die nicht direkt aus der Aufgabenstellung folgt, steht hier. Neue Einträge unten anhängen.
+Alles, was nicht direkt aus der Aufgabenstellung folgt, wird hier festgehalten. Im Code verweisen wir auf die Nummer, z. B. `// E5`.
 
-**Status:** *Vorschlag* = noch nicht vom Team bestätigt · *Entschieden* = vom Team bestätigt · *Geändert* = später revidiert (alte Fassung bleibt stehen).
+**Status:** ✅ vom Team entschieden · 💡 Vorschlag, noch zu bestätigen · ❓ offen (Lehrkraft fragen)
 
----
+## Entschieden und vorgeschlagen
 
-### E1 – Grundzustand
+| Nr. | Entscheidung | Begründung | Herkunft | Status |
+|---|---|---|---|---|
+| E1 | **Grundzustand:** West-Ost Grün, Nord-Süd Rot; Überwege N/S Grün, W/O Rot. | Abbildung 1 zeigt diesen Zustand. B2 Schritt 1 beginnt mit „Ost-West wechselt auf Rot“. | KI | 💡 |
+| E2 | Nord- und Südampel bekommen **eigene Pins**. | RTW (A5.2) und Bahnübergang (B2) schalten nur eine Zufahrt Grün. | KI | 💡 |
+| E3 | Fußgängerampeln in **zwei Gruppen** (N/S, W/O), je 4 Ampeln an einem Pin-Paar. | passt zu den zwei LCD-Zeilen (A2.8) und den zwei Buzzer-Pins (A2.12) | KI | 💡 |
+| E4 | **Priorität:** Bahnübergang > RTW > Nacht > Fußgänger > Grundzustand. Niedrigere Anforderungen werden gemerkt, nicht verworfen. | B2.7, A5.3, A6.1 | KI | 💡 |
+| E5 | **3 s bis zum Straßenseitenwechsel** = Wartezeit nach dem Tastendruck bis Gelb. | 3 s + 2 s Gelb + 1 s Sicherheitszone = 6 s, genau das LCD-Beispiel `Gruen in 6s` | KI | 💡 |
+| E6 | Steuerung als **Zustandsautomat mit `millis()`**, kein `delay()`. | Taster, LCD, Buzzer und Bahnübergang müssen gleichzeitig weiterlaufen. | KI | 💡 |
+| E7 | **Umfang:** Pflicht + B1 + B2, dadurch entfällt die Dokumentation. | Bonus ersetzt die Doku | Team, 08.12. | ✅ |
+| E9 | **Architektur:** ein Modul je `.h`-Datei, alle in einer `.ino`; Merk-Variablen statt Event Queue. | Supervisor, Prioritäten und Failsafe aus Lennarts Entwurf bleiben; Queue, Klassen und `extern` fallen weg ([architektur.md](architektur.md)). | Lennart + KI, 15.12. | ✅ |
+| E10 | **Deutsche Bezeichner** im Code. | passt zur Aufgabe und zur Erklärung im Unterricht | Team, 15.12. | ✅ |
+| E11 | Ein **Fußgängerzyklus wird vom Bahnübergang unterbrochen**, die Anforderung bleibt gemerkt und startet danach neu. | Der Bahnablauf ist fest getaktet (alle 60 s) und darf sich nicht verschieben (B2.2). | KI | 💡 |
+| E12 | **Bahn-Räumung nur im Tagbetrieb.** Bei Nacht blinkt die Kreuzung weiter, nur Lichtzeichen und Straßenbahnsignale laufen. | B2.6 verlangt nur, dass der Bahnübergang selbst immer arbeitet. | KI | 💡 |
+| E13 | **RTW wartet, bis der Bahnübergang frei ist.** | Einfache, sichere Auslegung von B2.7. Genauer wäre: nur RTW aus Nord/Süd warten (die fahren über das Gleis). | KI | 💡 |
 
-- **Frage:** Welche Richtung ist im Grundzustand Grün?
-- **Optionen:** West-Ost oder Nord-Süd.
-- **Entscheidung:** West-Ost Grün, Überwege N/S Grün.
-- **Begründung:** Abbildung 1 zeigt diesen Zustand; B2 Schritt 1 beginnt mit „Ost-West wechselt auf Rot“.
-- **Herkunft:** Vorschlag KI, abgeleitet aus Abbildung 1
-- **Status:** Vorschlag
+## Offen
 
-### E2 – Getrennte Pins für Nord und Süd
-
-- **Frage:** Dürfen gegenüberliegende Ampeln parallel an denselben Pins hängen?
-- **Optionen:** parallel (spart 6 Pins) oder getrennt.
-- **Entscheidung:** getrennt.
-- **Begründung:** RTW (A5.2) und Bahnübergang (B2 Schritt 1–2) schalten nur eine Zufahrt Grün.
-- **Herkunft:** Vorschlag KI
-- **Status:** Vorschlag
-
-### E3 – Fußgängergruppen
-
-- **Frage:** Wie viele Fußgängerampeln werden getrennt angesteuert?
-- **Entscheidung:** zwei Gruppen (N/S, W/O), je 4 Ampeln parallel.
-- **Begründung:** passt zu LCD-Zeilen und Buzzer-Pins aus der Aufgabe.
-- **Herkunft:** Vorschlag KI
-- **Status:** Vorschlag
-
-### E4 – Prioritäten
-
-- **Entscheidung:** Bahnübergang > RTW > Nacht > Fußgängeranforderung; Anforderungen werden gespeichert.
-- **Begründung:** B2.7, A5.3, A6.1.
-- **Herkunft:** Vorschlag KI
-- **Status:** Vorschlag
-
-### E5 – „3 Sekunden bis zum Straßenseitenwechsel“
-
-- **Frage:** Was bedeuten die 3 s?
-- **Optionen:** (a) Wartezeit nach Tastendruck bis Gelb, (b) Räumzeit der Fußgänger, (c) Abstand der Abbiegepfeile.
-- **Entscheidung:** (a).
-- **Begründung:** 3 + 2 + 1 = 6 s passt zum LCD-Beispiel `Gruen in 6s`.
-- **Herkunft:** Vorschlag KI – Rechnung bitte selbst nachprüfen
-- **Status:** Vorschlag, Lehrkraft fragen
-
-### E6 – Programmstruktur
-
-- **Entscheidung:** Zustandsautomat mit `millis()`, Phasen als Tabelle, kein `delay()`.
-- **Begründung:** Mehrere Dinge laufen gleichzeitig (Taster, LCD, Buzzer, Bahn).
-- **Herkunft:** Vorschlag KI
-- **Status:** Vorschlag
-
-### E7 – Umfang
-
-- **Entscheidung:** Pflicht + B1 + B2; dadurch entfällt die Dokumentation.
-- **Herkunft:** Team (Lennart), 08.12.2026
-- **Status:** Entschieden
-
-### E8 – Fußgängerzyklus Variante A oder B
-
-- **Frage:** Wird nur West-Ost unterbrochen (A) oder wechselt die Kreuzung auf Nord-Süd (B)?
-- **Details:** [zeitablauf.md](zeitablauf.md)
-- **Status:** offen
-
-### E9 – Architektur
-
-- **Frage:** Wie wird der Code aufgeteilt?
-- **Optionen:** (a) Lennarts Entwurf: Supervisor, Event Queue, 11 `.cpp`-Manager; (b) Module als `.h`-Dateien, alle in einer `.ino`, Merk-Variablen statt Queue; (c) alles in einer `.ino`.
-- **Entscheidung:** (b).
-- **Begründung:** Supervisor, Prioritäten, Sicherheitsprüfung und Failsafe aus dem eigenen Entwurf bleiben erhalten. Wegfallen: Event Queue, Klassen und `extern`-Deklarationen, die viel zu erklären wären, aber nichts mit Ampeln zu tun haben. Details: [architektur.md](architektur.md).
-- **Herkunft:** Entwurf Lennart, Vereinfachung von der KI vorgeschlagen, vom Team gewählt (15.12.2026)
-- **Status:** Entschieden
-
-### E10 – Sprache im Code
-
-- **Entscheidung:** deutsche Bezeichner (`fussgaengerAblauf()`, `kfz.h`).
-- **Begründung:** passt zur Aufgabe und zur Erklärung im Unterricht.
-- **Herkunft:** Team, 15.12.2026
-- **Status:** Entschieden
+| Nr. | Frage | Vorschlag |
+|---|---|---|
+| E8 | Wird bei einer Fußgängeranforderung nur West-Ost unterbrochen (Variante A) oder wechselt die Kreuzung auf Nord-Süd (Variante B)? | A passt genau zu den Tabellen 1 und 2, B ist realistischer ([zeitablauf.md](zeitablauf.md)). **Lehrkraft fragen.** |
+| E14 | Wie endet die RTW-Schaltung? | nach fester Zeit (`ZEIT_RTW_GRUEN` = 10 s) |
+| E15 | Ein Anforderungstaster für alle Überwege oder einer je Gruppe? | einer (so steht es in der Aufgabe) |
+| E16 | Nacht beenden per Anforderungstaster: direkt Grundzustand oder gleich Fußgängerzyklus? | Grundzustand |
+| E17 | Bleibt eine Busanmeldung während Nacht oder RTW gemerkt? | ja, wie die Fußgängeranforderung |
+| E18 | Dürfen mehrere LEDs oder Buzzer parallel an einem Pin hängen? | ja, in Velxio prüfen |
