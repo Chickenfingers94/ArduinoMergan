@@ -66,3 +66,19 @@ Jede Entscheidung, die nicht direkt aus der Aufgabenstellung folgt, steht hier. 
 - **Frage:** Wird nur West-Ost unterbrochen (A) oder wechselt die Kreuzung auf Nord-Süd (B)?
 - **Details:** [zeitablauf.md](zeitablauf.md)
 - **Status:** offen
+
+### E9 – Architektur
+
+- **Frage:** Wie wird der Code aufgeteilt?
+- **Optionen:** (a) Lennarts Entwurf: Supervisor, Event Queue, 11 `.cpp`-Manager; (b) Module als `.h`-Dateien, alle in einer `.ino`, Merk-Variablen statt Queue; (c) alles in einer `.ino`.
+- **Entscheidung:** (b).
+- **Begründung:** Supervisor, Prioritäten, Sicherheitsprüfung und Failsafe aus dem eigenen Entwurf bleiben erhalten. Wegfallen: Event Queue, Klassen und `extern`-Deklarationen, die viel zu erklären wären, aber nichts mit Ampeln zu tun haben. Details: [architektur.md](architektur.md).
+- **Herkunft:** Entwurf Lennart, Vereinfachung von der KI vorgeschlagen, vom Team gewählt (15.12.2026)
+- **Status:** Entschieden
+
+### E10 – Sprache im Code
+
+- **Entscheidung:** deutsche Bezeichner (`fussgaengerAblauf()`, `kfz.h`).
+- **Begründung:** passt zur Aufgabe und zur Erklärung im Unterricht.
+- **Herkunft:** Team, 15.12.2026
+- **Status:** Entschieden

@@ -9,7 +9,7 @@ Umgesetzt auf einem **Arduino Mega 2560** im Simulator **[Velxio](https://github
 | **Abgabe** | **So, 20.12.2026, 20:00 Uhr** (Moodle, eine Abgabe pro Gruppe) |
 | **Datei** | `2026-12-20_Projekt_Vorname-Nachname.vlx` (keine Umlaute/Sonderzeichen, Name nur eines Gruppenmitglieds) |
 | **Umfang** | Pflichtaufgaben 1–6 **und** Bonusaufgaben B1 + B2 → die Dokumentation (Aufgabe 7) entfällt |
-| **Stand** | Planung |
+| **Stand** | Grundgerüst steht, als Nächstes M1 |
 
 > Die Aufgabenstellung im Originalwortlaut mit allen Abbildungen steht in [docs/aufgabenstellung.md](docs/aufgabenstellung.md).
 
@@ -177,17 +177,33 @@ Die Aufgabenstellung lässt Punkte offen. Hier steht, wie wir sie auslegen und w
 ```text
 ArduinoMergan/
 ├── README.md                  Projektübersicht (diese Datei)
-├── docs/
-│   ├── aufgabenstellung.md    Originaltext der Aufgabe mit Abbildungen
-│   ├── hardware.md            Bauteile und Pinbelegung
-│   ├── zustaende.md           Zustandsdiagramme (Betriebsmodi, Bahnübergang, Bus)
-│   ├── ablauf.md              Ablauf von loop() und Gliederung des Codes
-│   ├── zeitablauf.md          Phasen und Zeiten als Zeitstrahl
-│   ├── konfliktmatrix.md      Konfliktmatrix für die Abbiegepfeile
-│   ├── entscheidungen.md      Entscheidungslog
-│   └── ki-protokoll.md        Protokoll der KI-Nutzung
-└── src/                       Quelltext (folgt), Export als .vlx
+├── src/ArduinoMergan/         Quelltext für Velxio
+│   ├── ArduinoMergan.ino      setup() und loop(), bindet alle Module ein
+│   ├── config.h               alle Pins und Zeiten
+│   ├── typen.h                eigene Datentypen
+│   ├── zustand.h              gemeinsame Variablen und Sollbild
+│   ├── eingaben.h             Taster
+│   ├── supervisor.h           Modus nach Priorität
+│   ├── kfz.h, fussgaenger.h   Normalbetrieb
+│   ├── nacht_rtw.h            Nacht und RTW
+│   ├── pfeile.h               Abbiegepfeile
+│   ├── bus.h, bahn.h          Bonus B1 und B2
+│   ├── sicherheit.h           Sicherheitsprüfung und Failsafe
+│   ├── ausgaben.h             Sollbild -> LEDs
+│   └── anzeige.h, akustik.h   LCD und Buzzer
+└── docs/
+    ├── aufgabenstellung.md    Originaltext der Aufgabe mit Abbildungen
+    ├── architektur.md         Module, Datenfluss, Prioritäten
+    ├── hardware.md            Bauteile und Pinbelegung
+    ├── zustaende.md           Zustandsdiagramme
+    ├── ablauf.md              Ablauf von loop()
+    ├── zeitablauf.md          Phasen und Zeiten als Zeitstrahl
+    ├── konfliktmatrix.md      Konfliktmatrix für die Abbiegepfeile
+    ├── entscheidungen.md      Entscheidungslog
+    └── ki-protokoll.md        Protokoll der KI-Nutzung
 ```
+
+Das Gerüst kompiliert bereits (Arduino Mega 2560), tut aber noch nichts: Alle offenen Stellen sind mit `// TODO M1` bis `// TODO M9` markiert. Aufbau und Begründung: [docs/architektur.md](docs/architektur.md).
 
 ## Velxio starten
 
@@ -202,6 +218,8 @@ Danach im Browser <http://localhost:3080> öffnen, Board **Arduino Mega 2560** w
 ```powershell
 docker stop velxio
 ```
+
+**Code nach Velxio übertragen:** In Velxio für jede Datei aus `src/ArduinoMergan/` eine Datei mit gleichem Namen anlegen und den Inhalt einfügen. Die Bibliothek **LiquidCrystal I2C** über **Libraries** installieren.
 
 Projekt am Ende jeder Sitzung als `.vlx` exportieren und hier im Repo ablegen. Dokumentation: <https://velxio.dev/docs/>.
 

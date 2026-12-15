@@ -1,6 +1,6 @@
 # Programmablauf und Code-Gliederung
 
-> **Status: Entwurf.** Beschreibt, wie das Programm aufgebaut wird, bevor Code entsteht.
+> **Status: Grundgerüst steht** (`src/ArduinoMergan/`). Die Funktionen werden Meilenstein für Meilenstein gefüllt.
 
 ## Grundidee
 
@@ -35,13 +35,16 @@ flowchart TD
     MG --> S
     S --> P[5. Abbiegepfeile berechnen<br>aus Konfliktmatrix]
     P --> BU[6. Busampel aktualisieren]
-    BU --> A[7. Alle LEDs schreiben]
-    A --> L[8. LCD aktualisieren<br>max. 1x pro Sekunde]
-    L --> Z[9. Buzzer takten]
+    BU --> SI{7. Sollbild sicher?}
+    SI -->|nein| FS[Failsafe: alles Rot]
+    SI -->|ja| A[8. Alle LEDs schreiben]
+    FS --> A
+    A --> L[9. LCD aktualisieren<br>nur bei Änderung]
+    L --> Z[10. Buzzer takten]
     Z --> Ende([loop endet])
 ```
 
-**Wichtig:** Schritte 1–3 entscheiden nur, *was* passieren soll. Erst Schritt 7 schaltet die LEDs. So gibt es genau eine Stelle im Code, an der Ausgänge gesetzt werden – das macht Fehler leichter auffindbar.
+**Wichtig:** Schritte 1–3 entscheiden nur, *was* passieren soll. Erst Schritt 8 schaltet die LEDs, nachdem Schritt 7 das Sollbild geprüft hat. So gibt es genau eine Stelle im Code, an der Ausgänge gesetzt werden – das macht Fehler leichter auffindbar.
 
 ## Taster lesen (Schritt 1)
 
@@ -49,44 +52,26 @@ Ein Taster soll nur kurz gedrückt werden müssen (A2.3). Deshalb merkt sich das
 
 ## Code-Gliederung
 
-Velxio erlaubt mehrere Dateien pro Projekt. Wir trennen nur das, was reine Konstanten sind; die Logik bleibt in einer Datei, damit keine `extern`-Deklarationen nötig sind.
+Jedes Modul ist eine eigene `.h`-Datei in [`src/ArduinoMergan/`](../src/ArduinoMergan/). Welche Datei was macht und warum `.h` statt `.cpp`: [architektur.md](architektur.md).
 
-| Datei | Inhalt |
-|---|---|
-| `pins.h` | alle Pin-Nummern als `const int` (aus [hardware.md](hardware.md)) |
-| `zeiten.h` | alle Zeiten als `const unsigned long` in ms (aus Tabellen 1–3) |
-| `ArduinoMergan.ino` | Zustände, `setup()`, `loop()` und alle Funktionen |
+Jede Datei beginnt mit einem Kommentarkopf:
 
-Gliederung der `.ino`-Datei (jeder Block mit Kommentarkopf „was + warum“):
+```cpp
+// =============================================================
+// datei.h – Kurzbeschreibung
+// Meilenstein: Mx                        Erklärt von: <Name>
+//
+// Was:   ...
+// Warum: ...
+// Anforderungen: A2.3, ...
+// =============================================================
+```
 
-| Block | Inhalt | Erklärt von |
-|---|---|---|
-| 1 | Bibliotheken, Zustände (`enum`), globale Variablen | TODO |
-| 2 | `setup()`: Pins initialisieren, LCD starten | TODO |
-| 3 | `loop()`: ruft nur die Funktionen der Blöcke 4–11 auf | TODO |
-| 4 | Eingaben: Taster lesen, Tastendrücke merken | TODO |
-| 5 | Modus bestimmen (Prioritäten) | TODO |
-| 6 | Fußgängerzyklus (Phasentabelle) | TODO |
-| 7 | Nacht und RTW | TODO |
-| 8 | Abbiegepfeile | TODO |
-| 9 | Ausgaben: `setzeAmpel(...)` und LEDs schreiben | TODO |
-| 10 | LCD-Countdown und Buzzer | TODO |
-| 11 | Busampel (B1) und Bahnübergang (B2) | TODO |
+Offene Stellen sind mit `// TODO Mx:` markiert. Die Liste aller offenen Stellen liefert die Suche nach `TODO M2` usw.
 
 ### Phasentabelle statt verschachtelter `if`s
 
-Der Fußgängerzyklus und der Bahnübergang werden als **Tabelle** im Code abgelegt: Jede Zeile ist ein Schritt mit Dauer und Ampelzuständen. Das Programm geht die Zeilen nacheinander durch. Vorteil: Die Tabelle im Code sieht genauso aus wie die Tabelle in [zeitablauf.md](zeitablauf.md), und eine Zeitänderung ist eine einzige Zahl.
-
-```cpp
-// Skizze, noch kein fertiger Code
-struct Schritt {
-  unsigned long dauer;   // ms
-  byte westOst;          // ROT, ROTGELB, GRUEN, GELB
-  byte nordSued;
-  byte fussgaengerNS;    // ROT oder GRUEN
-  byte fussgaengerWO;
-};
-```
+Der Fußgängerzyklus und der Bahnübergang werden als **Tabelle** im Code abgelegt: Jede Zeile ist ein Schritt mit Dauer und Ampelzuständen. Das Programm geht die Zeilen nacheinander durch. Vorteil: Die Tabelle im Code sieht genauso aus wie die Tabelle in [zeitablauf.md](zeitablauf.md), und eine Zeitänderung ist eine einzige Zahl. Siehe `struct Schritt` in `fussgaenger.h`.
 
 ## Regeln für den Code
 
