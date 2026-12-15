@@ -2,7 +2,7 @@
 
 > Wörtliche Kopie der Aufgabenstellung aus Moodle (Kurs ITS25-1_LF7_MER, Aktivität „Projektarbeit“).
 > Nur die Formatierung wurde angepasst (Überschriften, Listen, Tabellen, Bildunterschriften). Der Inhalt ist unverändert.
-> Die strukturierte Fassung mit Anforderungs-IDs steht in der [README](../README.md#anforderungen).
+> Die strukturierte Fassung mit Anforderungs-IDs steht in [anforderungen.md](anforderungen.md).
 
 ## Abgabe
 
