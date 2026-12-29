@@ -35,8 +35,10 @@ void modusBestimmen() {
   // TODO M6: nachtTasterGedrueckt verarbeiten -> nachtAktiv umschalten
   //          nachtAktiv                       -> MODUS_NACHT
   //          (Anforderungstaster bei Nacht beendet die Nacht, A4.3)
-  // TODO M2: anforderungGemerkt im Grundzustand -> MODUS_FUSSGAENGER,
-  //          anforderungGemerkt beim Start löschen
+  if (modus == MODUS_GRUND && anforderungGemerkt) {
+    anforderungGemerkt = false;
+    modusWechseln(MODUS_FUSSGAENGER);
+  }
 }
 
 // Führt den Ablauf des aktuellen Modus aus. Meldet ein Ablauf
@@ -47,7 +49,9 @@ void modusAusfuehren() {
       grundzustandSetzen();
       break;
     case MODUS_FUSSGAENGER:
-      // TODO M2: wenn fussgaengerAblauf() fertig -> zurück in den Grundzustand
+      if (fussgaengerAblauf()) {
+        modusWechseln(MODUS_GRUND);
+      }
       break;
     case MODUS_NACHT:
       nachtAblauf();

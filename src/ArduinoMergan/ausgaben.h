@@ -84,7 +84,13 @@ void ausgabenSchreiben() {
   for (byte r = 0; r < 4; r++) {
     kfzAmpelSchreiben(r);
   }
-  // TODO M2: Fußgängerampeln
+
+  // Fußgängerampeln
+  digitalWrite(PIN_FUSS_NS_ROT,   fussNS == FUSS_ROT);
+  digitalWrite(PIN_FUSS_NS_GRUEN, fussNS == FUSS_GRUEN);
+  digitalWrite(PIN_FUSS_WO_ROT,   fussWO == FUSS_ROT);
+  digitalWrite(PIN_FUSS_WO_GRUEN, fussWO == FUSS_GRUEN);
+
   // TODO M5: Pfeile
   // TODO M8: Busampel
   // TODO M9: Lichtzeichen und Straßenbahnsignale

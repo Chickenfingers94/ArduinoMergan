@@ -1,6 +1,6 @@
 # Zeitablauf
 
-> Zwei Varianten zur Entscheidung (E8). Bitte die Rechnungen nachprüfen. Das Ergebnis wird 1:1 zur Phasentabelle in `fussgaenger.h`.
+> Zwei Varianten, umgesetzt ist Variante A (E8). Bitte die Rechnungen nachprüfen. Das Ergebnis wird 1:1 zur Phasentabelle in `fussgaenger.h`.
 
 Alle Zeitstrahlen beginnen bei **t = 0 s = Druck auf den Anforderungstaster** im Grundzustand.
 
@@ -81,7 +81,7 @@ gantt
 | LCD `W/O: Gruen in 6s` bei t = 0 | passt |
 | Stärke | realistischer, beide Richtungen kommen dran |
 
-**Entscheidung:** ☐ Variante A ☐ Variante B → offene Frage E8 in [entscheidungen.md](entscheidungen.md), vorher Lehrkraft fragen.
+**Entscheidung:** ☑ Variante A ☐ Variante B → E8 in [entscheidungen.md](entscheidungen.md)
 
 ## Bahnübergang aus dem Grundzustand (B2)
 

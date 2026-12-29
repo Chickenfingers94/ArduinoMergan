@@ -14,16 +14,22 @@
 
 // Setzt die Ampeln West und Ost auf dasselbe Signalbild.
 void westOstSetzen(KfzSignal signal) {
-  // TODO M2
+  kfz[WEST] = signal;
+  kfz[OST]  = signal;
 }
 
 // Setzt die Ampeln Nord und Süd auf dasselbe Signalbild.
 void nordSuedSetzen(KfzSignal signal) {
-  // TODO M2
+  kfz[NORD] = signal;
+  kfz[SUED] = signal;
 }
 
 // Schreibt den Grundzustand (E1) ins Sollbild.
 void grundzustandSetzen() {
-  // TODO M2: West-Ost Grün, Nord-Süd Rot, fussNS Grün, fussWO Rot,
-  //          keine Countdowns auf dem LCD
+  westOstSetzen(KFZ_GRUEN);
+  nordSuedSetzen(KFZ_ROT);
+  fussNS = FUSS_GRUEN;
+  fussWO = FUSS_ROT;
+  countdownNS = -1;   // keine Zeit auf dem LCD
+  countdownWO = -1;
 }

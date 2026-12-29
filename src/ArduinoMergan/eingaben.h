@@ -20,9 +20,10 @@
 // "pin" von losgelassen auf gedrückt wechselt.
 // "vorher" ist der gespeicherte Zustand aus dem letzten Durchlauf.
 bool neuGedrueckt(byte pin, bool &vorher) {
-  // TODO M2: aktuellen Zustand lesen, mit "vorher" vergleichen,
-  //          "vorher" aktualisieren, Ergebnis zurückgeben
-  return false;
+  bool jetzt = digitalRead(pin);
+  bool gedrueckt = (vorher == HIGH && jetzt == LOW);
+  vorher = jetzt;
+  return gedrueckt;
 }
 
 // Zustand jedes Tasters aus dem letzten loop()-Durchlauf (HIGH = losgelassen)
@@ -32,7 +33,14 @@ bool vorherRtw[4]      = {HIGH, HIGH, HIGH, HIGH};
 bool vorherBus         = HIGH;
 
 void eingabenLesen() {
-  // TODO M2: Anforderungstaster -> anforderungGemerkt = true
+  if (neuGedrueckt(PIN_TASTER_ANFORDERUNG, vorherAnforderung)) {
+    // Bis Schritt 3 (Fußgänger Grün) wird der Druck schon bedient.
+    // Das fängt auch das Prellen des Tasters ab.
+    bool wirdSchonBedient = (modus == MODUS_FUSSGAENGER && schritt <= 3);
+    if (!wirdSchonBedient) {
+      anforderungGemerkt = true;
+    }
+  }
   // TODO M6: Nachttaster        -> nachtTasterGedrueckt = true
   // TODO M7: RTW-Taster         -> rtwRichtung = NORD / OST / SUED / WEST
   // TODO M8: Bustaster          -> busAngemeldet = true

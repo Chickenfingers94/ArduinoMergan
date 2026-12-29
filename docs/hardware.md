@@ -69,9 +69,9 @@ Gedanke dahinter: Jede Baugruppe bekommt einen **zusammenhängenden Pin-Block**.
 
 ## In Velxio noch zu prüfen
 
-- [ ] LED-Farbe **weiß** einstellbar? (Velxio: Farbe als Eigenschaft `color`, Liste nicht dokumentiert)
-- [ ] Tasterfarben gelb, schwarz, rot, blau einstellbar? (Eigenschaft `color`, Standard rot)
-- [ ] Buzzer: aktiv oder passiv? Funktioniert `tone()`? (`tone()` kann auf dem Mega nur einen Ton gleichzeitig erzeugen. Für zwei Gruppen ist ein kurzes `digitalWrite`-Klicken eventuell einfacher.)
-- [ ] Bibliothek `LiquidCrystal_I2C` über **Libraries** in Velxio installierbar?
-- [ ] Vorwiderstände an den LEDs nötig oder nur zur Optik? (Bei echter Hardware: ja, ca. 220 Ω)
-- [ ] Mehrere LEDs/Buzzer parallel an einem Pin in Velxio möglich?
+- [x] LED-Farbe **weiß** einstellbar? Ja, `color` = `white`
+- [x] Tasterfarben gelb, schwarz, rot, blau einstellbar? Ja, über `color`
+- [ ] Buzzer: Code nutzt `digitalWrite`, weil `tone()` nur einen Ton gleichzeitig kann. **Braucht eine Velxio-Version nach dem 12.12.2026**, ältere bleiben stumm. Mit neuer Version noch testen (T7).
+- [x] Bibliothek `LiquidCrystal_I2C` in Velxio installierbar? Ja, als **LiquidCrystal I2C**. Ohne sie kompiliert das Projekt nicht.
+- [x] Vorwiderstände an den LEDs: Jede LED hat einen eigenen mit 220 Ω, wie bei echter Hardware
+- [x] Mehrere LEDs parallel an einem Pin in Velxio möglich? Ja (4 Fußgänger-LEDs je Pin). An einem echten Mega wäre das zu viel Strom für einen Pin (max. 40 mA).

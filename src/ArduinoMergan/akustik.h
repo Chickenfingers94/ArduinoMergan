@@ -7,7 +7,7 @@
 //        Nacht / Ampel aus -> still
 // Warum: Ohne delay(): Der Ton wird über millis() an- und ausgeschaltet,
 //        damit der Rest des Programms weiterläuft.
-// Offen: Buzzer-Typ in Velxio prüfen (tone() oder digitalWrite)
+// digitalWrite statt tone(), weil tone() nur einen Pin gleichzeitig kann.
 // Anforderungen: A2.12–A2.15
 // =============================================================
 #pragma once
@@ -16,10 +16,23 @@
 
 // Steuert einen Buzzer passend zum Signal seiner Fußgängergruppe.
 void buzzerTakten(byte pin, FussSignal signal) {
-  // TODO M4: Takt aus TAKT_AKUSTIK_ROT bzw. TAKT_AKUSTIK_GRUEN wählen,
-  //          am Anfang jedes Takts DAUER_TON lang Ton an, sonst aus
+  if (signal == FUSS_AUS) {
+    digitalWrite(pin, LOW);   // Nacht: still (A2.15)
+    return;
+  }
+
+  unsigned long takt = TAKT_AKUSTIK_ROT;
+  if (signal == FUSS_GRUEN) {
+    takt = TAKT_AKUSTIK_GRUEN;
+  }
+
+  // millis() % takt zählt immer wieder von 0 bis takt.
+  // Nur die ersten 50 ms davon ist der Ton an.
+  bool tonAn = (millis() % takt) < DAUER_TON;
+  digitalWrite(pin, tonAn);
 }
 
 void akustikAblauf() {
-  // TODO M4: buzzerTakten() für N/S und W/O aufrufen
+  buzzerTakten(PIN_BUZZER_NS, fussNS);
+  buzzerTakten(PIN_BUZZER_WO, fussWO);
 }
