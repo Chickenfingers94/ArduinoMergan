@@ -57,15 +57,11 @@ void eingabenLesen() {
     nachtAktiv = !nachtAktiv;
   }
 
-  // Rot: RTW aus einer Richtung (A5.1). Ein Doppeldruck für dieselbe
-  // Richtung zählt nicht. Erst wenn der RTW schon Grün hat (nach dem
-  // Umschalten), bedeutet ein neuer Druck: noch ein RTW (E14).
-  bool rtwHatGruen = (modus == MODUS_RTW && zeitUm(schrittStart, ZEIT_UMSCHALTEN));
+  // Rot: RTW aus einer Richtung (A5.1). Ist diese Richtung schon dran,
+  // zählt der Druck nicht (E14).
   for (byte r = 0; r < 4; r++) {
-    if (neuGedrueckt(PIN_TASTER_RTW[r], vorherRtw[r])) {
-      if (rtwRichtung != r || rtwHatGruen) {
-        rtwGemerkt[r] = true;
-      }
+    if (neuGedrueckt(PIN_TASTER_RTW[r], vorherRtw[r]) && rtwRichtung != r) {
+      rtwGemerkt[r] = true;
     }
   }
 

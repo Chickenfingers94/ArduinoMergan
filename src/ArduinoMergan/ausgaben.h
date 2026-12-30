@@ -14,37 +14,13 @@
 #include "config.h"
 #include "zustand.h"
 
-// Stellt alle LED- und Buzzer-Pins auf OUTPUT.
+// Stellt alle LED- und Buzzer-Pins auf OUTPUT (zwei Blöcke, siehe config.h).
 void ausgaengeEinrichten() {
-  // Je Richtung (N, O, S, W): 3 Kfz-LEDs und 2 Pfeile
-  for (byte r = 0; r < 4; r++) {
-    pinMode(PIN_KFZ_ROT[r], OUTPUT);
-    pinMode(PIN_KFZ_GELB[r], OUTPUT);
-    pinMode(PIN_KFZ_GRUEN[r], OUTPUT);
-    pinMode(PIN_PFEIL_LINKS[r], OUTPUT);
-    pinMode(PIN_PFEIL_RECHTS[r], OUTPUT);
+  for (byte pin = PIN_BLOCK1_VON; pin <= PIN_BLOCK1_BIS; pin++) {
+    pinMode(pin, OUTPUT);
   }
-
-  // Fußgängerampeln und Buzzer (je 2 Gruppen, E3)
-  pinMode(PIN_FUSS_NS_ROT, OUTPUT);
-  pinMode(PIN_FUSS_NS_GRUEN, OUTPUT);
-  pinMode(PIN_FUSS_WO_ROT, OUTPUT);
-  pinMode(PIN_FUSS_WO_GRUEN, OUTPUT);
-  pinMode(PIN_BUZZER_NS, OUTPUT);
-  pinMode(PIN_BUZZER_WO, OUTPUT);
-
-  // Busampel (B1) und Lichtzeichen am Bahnübergang (B2)
-  pinMode(PIN_BUS_HALT, OUTPUT);
-  pinMode(PIN_BUS_ERWARTEN, OUTPUT);
-  pinMode(PIN_BUS_FREI, OUTPUT);
-  pinMode(PIN_BAHN_GELB, OUTPUT);
-  pinMode(PIN_BAHN_ROT, OUTPUT);
-
-  // Straßenbahnsignale: 0 = Gleis West, 1 = Gleis Ost
-  for (byte gleis = 0; gleis < 2; gleis++) {
-    pinMode(PIN_TRAM_HALT[gleis], OUTPUT);
-    pinMode(PIN_TRAM_ERWARTEN[gleis], OUTPUT);
-    pinMode(PIN_TRAM_FREI[gleis], OUTPUT);
+  for (byte pin = PIN_BLOCK2_VON; pin <= PIN_BLOCK2_BIS; pin++) {
+    pinMode(pin, OUTPUT);
   }
 }
 

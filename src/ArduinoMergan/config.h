@@ -41,6 +41,14 @@ const byte PIN_TRAM_HALT[2]     = {2, 5};
 const byte PIN_TRAM_ERWARTEN[2] = {3, 6};
 const byte PIN_TRAM_FREI[2]     = {4, 7};
 
+// ---------------- Alle Ausgänge ----------------
+// LEDs und Buzzer liegen lückenlos in zwei Blöcken: 2–7 und 22–52.
+// Neuer Ausgang außerhalb? Dann hier anpassen.
+const byte PIN_BLOCK1_VON = 2;
+const byte PIN_BLOCK1_BIS = 7;
+const byte PIN_BLOCK2_VON = 22;
+const byte PIN_BLOCK2_BIS = 52;
+
 // ---------------- Taster (INPUT_PULLUP: gedrückt = LOW) ----------------
 const byte PIN_TASTER_ANFORDERUNG = A0;   // gelb
 const byte PIN_TASTER_NACHT       = A1;   // schwarz

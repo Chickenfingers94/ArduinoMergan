@@ -18,21 +18,20 @@
 // Ein Schritt im Fußgängerzyklus
 struct Schritt {
   unsigned long dauer;   // ms
-  KfzSignal westOst;
-  KfzSignal nordSued;
-  FussSignal ns;
-  FussSignal wo;
+  KfzSignal westOst;     // Ampeln West und Ost
+  FussSignal wo;         // Fußgänger über West und Ost
 };
 
-// Ablauf nach Variante A (E8). Nord-Süd bleibt die ganze Zeit Rot.
+// Ablauf nach Variante A (E8). Nord-Süd und die Überwege N/S ändern sich
+// dabei nicht, deshalb stehen sie nicht in der Tabelle.
 const Schritt FUSS_ABLAUF[] = {
-  // dauer                     westOst      nordSued ns          wo
-  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   KFZ_ROT, FUSS_GRUEN, FUSS_ROT },    // 0: warten (E5)
-  { ZEIT_GELB,                 KFZ_GELB,    KFZ_ROT, FUSS_GRUEN, FUSS_ROT },    // 1
-  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     KFZ_ROT, FUSS_GRUEN, FUSS_ROT },    // 2
-  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     KFZ_ROT, FUSS_GRUEN, FUSS_GRUEN },  // 3: Fußgänger gehen
-  { ZEIT_ROTGELB,              KFZ_ROTGELB, KFZ_ROT, FUSS_GRUEN, FUSS_ROT },    // 4
-  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   KFZ_ROT, FUSS_GRUEN, FUSS_ROT },    // 5: Mindestzeit
+  // dauer                     westOst      wo
+  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   FUSS_ROT },     // 0: warten (E5)
+  { ZEIT_GELB,                 KFZ_GELB,    FUSS_ROT },     // 1
+  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     FUSS_ROT },     // 2
+  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     FUSS_GRUEN },   // 3: Fußgänger gehen
+  { ZEIT_ROTGELB,              KFZ_ROTGELB, FUSS_ROT },     // 4
+  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   FUSS_ROT },     // 5: Mindestzeit
 };
 const byte FUSS_ANZAHL_SCHRITTE = sizeof(FUSS_ABLAUF) / sizeof(FUSS_ABLAUF[0]);
 
@@ -92,9 +91,9 @@ bool fussgaengerAblauf() {
 
   // Aktuelle Zeile ins Sollbild schreiben
   westOstSetzen(FUSS_ABLAUF[schritt].westOst);
-  nordSuedSetzen(FUSS_ABLAUF[schritt].nordSued);
-  fussNS = FUSS_ABLAUF[schritt].ns;
   fussWO = FUSS_ABLAUF[schritt].wo;
+  nordSuedSetzen(KFZ_ROT);   // bleibt im ganzen Zyklus gleich
+  fussNS = FUSS_GRUEN;
   countdownBerechnen();
   return false;
 }

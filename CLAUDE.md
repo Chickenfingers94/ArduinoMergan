@@ -7,7 +7,7 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 
 - `README.md` – Diagramm mit Blocknummern, Zuordnung Block → Datei → Funktion, Ordnerstruktur
 - `docs/anforderungen.md` – Anforderungen mit IDs (A1.1 … B2.7) und Testtabelle
-- `docs/entscheidungen.md` – Auslegungen E1–E21 mit Status (✅ entschieden, 💡 Vorschlag)
+- `docs/entscheidungen.md` – Auslegungen E1–E21 mit Name und Datum
 - `src/ArduinoMergan/` – Code; M1 bis M9 sind umgesetzt und werden jetzt mit dem Team getestet und angepasst
 - `velxio/ArduinoMergan.vlx` – Schaltung und Code; der Code darin muss gleich `src/` sein
 
@@ -18,9 +18,8 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 1. **Nicht vorgreifen.** Arbeite nur am Meilenstein, um den es geht. `Erklärt von: TODO` und leere Testergebnisse füllt nur das Team aus.
 2. **Das Team schreibt den Code.** Erkläre, gib Hinweise, prüfe und finde Fehler. Schreibe Funktionsinhalte nur, wenn ausdrücklich darum gebeten wird, und dann so, dass jeder Block einzeln erklärbar ist.
 3. **Die Konfliktmatrix nicht ausfüllen** (`docs/konfliktmatrix.md`). Sie ist Eigenleistung; du darfst sie nur prüfen.
-4. **Nichts selbst entscheiden.** Bei offenen Punkten Optionen nennen und eine empfehlen. Das Team entscheidet. Danach in `docs/entscheidungen.md` eintragen. Offene Punkte (Status 💡) nicht stillschweigend annehmen.
-5. **KI-Nutzung protokollieren.** Nach jeder Sitzung eine Zeile in `docs/ki-protokoll.md` ergänzen.
-6. **Deutsch und einfach.** Kommentare, Doku und Antworten auf Deutsch, in kurzen Sätzen.
+4. **Nichts selbst entscheiden.** Bei offenen Punkten Optionen nennen und eine empfehlen. Das Team entscheidet. Danach in `docs/entscheidungen.md` eintragen. Neue offene Punkte nicht stillschweigend annehmen.
+5. **Deutsch und einfach.** Kommentare, Doku und Antworten auf Deutsch, in kurzen Sätzen.
 
 ## Regeln für den Code
 

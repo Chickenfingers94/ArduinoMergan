@@ -58,8 +58,7 @@ ArduinoMergan/
 └── docs/
     ├── anforderungen.md   Was muss die Kreuzung können? Wie testen wir es?
     ├── entscheidungen.md  Wie legen wir unklare Stellen aus?
-    ├── konfliktmatrix.md  Wann darf welcher Pfeil leuchten?
-    └── ki-protokoll.md    Wofür haben wir KI benutzt?
+    └── konfliktmatrix.md  Wann darf welcher Pfeil leuchten?
 ```
 
 `A2.3` im Code ist eine Anforderung, `E5` eine Entscheidung. `CLAUDE.md` enthält Regeln für die KI, `.github/` kompiliert den Code bei jedem Push.
