@@ -39,9 +39,11 @@ Und: Der Pfeil erlischt **mindestens 3 s**, bevor einer dieser Ströme Grün bek
 
 - Kreuzt: keinen Fahrzeugstrom (Rechtsabbieger fährt eng um die Ecke).
 - Gleiches Ziel (West): **O-G** und **S-L**.
-- Überquerter Überweg: **F-W**.
+- Überquerte Überwege: **F-N** (beim Losfahren) und **F-W** (beim Einbiegen).
 
-→ N-R darf nur leuchten, wenn O-G, S-L und F-W Rot sind.
+→ N-R darf nur leuchten, wenn O-G, S-L, F-N und F-W Rot sind.
+
+> Korrektur vom 29.12.: F-N fehlte im ersten Beispiel der KI. Bitte bei jedem Pfeil beide Überwege prüfen.
 
 ## Matrix
 
@@ -49,7 +51,7 @@ Und: Der Pfeil erlischt **mindestens 3 s**, bevor einer dieser Ströme Grün bek
 
 | Pfeil | N-G | N-R | N-L | O-G | O-R | O-L | S-G | S-R | S-L | W-G | W-R | W-L | F-N | F-O | F-S | F-W |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **N-R** | – | – | – | X | | | | | X | | | | | | | X |
+| **N-R** | – | – | – | X | | | | | X | | | | X | | | X |
 | **N-L** | – | – | – | | | | | | | | | | | | | |
 | **O-R** | | | | – | – | – | | | | | | | | | | |
 | **O-L** | | | | – | – | – | | | | | | | | | | |

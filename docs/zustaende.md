@@ -2,7 +2,7 @@
 
 Die Diagramme sind die Vorlage für den Code: Jeder Zustand wird ein Wert in einem `enum`, jeder Pfeil eine `if`-Bedingung.
 
-Die Steuerung besteht aus **drei Automaten**, die in jedem `loop()`-Durchlauf nacheinander aktualisiert werden:
+Die Steuerung besteht aus **drei Automaten**, die in jedem `loop()`-Durchlauf aktualisiert werden:
 
 1. **Kreuzung** (Betriebsmodus: Grundzustand, Fußgängerzyklus, Nacht, RTW, Bahn-Räumung)
 2. **Bahnübergang** (läuft immer, unabhängig vom Modus)
@@ -39,32 +39,37 @@ stateDiagram-v2
 
     [*] --> Grund
     Grund --> Fuss : Anforderung gemerkt
-    Fuss --> Grund : Zyklus fertig
+    Fuss --> Grund : Zyklus fertig oder Bus wartet
 
     Grund --> Nacht : Nachttaster
     Fuss --> Nacht : Nachttaster
-    Nacht --> Grund : Anforderungstaster
+    Nacht --> Grund : Anforderungs- oder Nachttaster
 
     Grund --> RTW : RTW-Taster
     Fuss --> RTW : RTW-Taster
     Nacht --> RTW : RTW-Taster
+    Nacht --> Bahn : Bahn zu und (RTW wartet oder Nacht beendet)
     RTW --> Grund : Zeit um
 
     Grund --> Bahn : Bahn schließt
     Fuss --> Bahn : Bahn schließt
     RTW --> Bahn : Bahn schließt
     Bahn --> Grund : Bahn frei
+    Bahn --> RTW : Bahn frei und RTW wartet
+    Bahn --> Nacht : Nachttaster
 ```
 
 | Situation | Verhalten | Quelle |
 |---|---|---|
 | Anforderung während RTW, Nacht oder Bahn | wird gemerkt, startet danach | A6.1 |
+| Anforderung bei Nacht | Ampeln gehen an, danach startet der Zyklus | A4.3, A6.1, E16 |
 | RTW-Taster, andere Richtung hat Grün | diese läuft sofort über Gelb auf Rot | A6.2 |
 | Bahn schließt während Fußgängerzyklus oder RTW | wird unterbrochen, Anforderung bleibt gemerkt | E11, E13 |
-| Bahn schließt bei Nacht | Kreuzung blinkt weiter, nur der Bahnübergang schaltet | E12 |
+| Bahn schließt bei Nacht | Kreuzung blinkt weiter, nur der Bahnübergang schaltet. Wartet ein RTW, wird geräumt. | E12, E13 |
+| Zweiter RTW-Taster während einer RTW-Schaltung | wird gemerkt, kommt danach dran | E14 |
 | Nach RTW mit aktivem Nachtmodus | zurück in die Nacht (der Supervisor prüft `nachtAktiv`) | E4 |
 
-Jeder Wechsel auf Rot läuft über Gelb und die Sicherheitszone (Diagramm 1).
+Jeder Wechsel von Grün auf Rot läuft über Gelb und die Sicherheitszone (Diagramm 1). Wer erst Rot-Gelb hat, geht bei einer Unterbrechung direkt zurück auf Rot. Alle Wechsel zu RTW, Bahn und Grundzustand macht dieselbe Funktion `umschaltenAuf()` (E19).
 
 ## 3. Bahnübergang (läuft immer)
 
@@ -72,7 +77,7 @@ Schritte nach Tabelle 3. Jeder Zustand ist ein Schritt mit fester Dauer. Danach 
 
 ```mermaid
 stateDiagram-v2
-    state "8: Frei<br>Lichtzeichen aus" as Frei
+    state "0: Frei (Schritt 8)<br>Lichtzeichen aus" as Frei
     state "1: Kreuzung umschalten (4 s)" as S1
     state "2: Räumen (6 s)" as S2
     state "3: Lichtzeichen Gelb (3 s)" as S3
@@ -106,12 +111,16 @@ stateDiagram-v2
 
     [*] --> Halt
     Halt --> Wartet : Bustaster
-    Wartet --> Frei : West Grün ODER 3 s vor West Grün
+    Wartet --> Frei : West Grün (nicht im laufenden Zyklus) ODER 3 s vor West Grün
     Frei --> Erwarten : nach 5 s
     Erwarten --> Halt : nach 2 s
 
+    Frei --> Erwarten : Bahn schließt
+
     Halt --> Aus : Nacht
     Wartet --> Aus : Nacht
+    Frei --> Aus : Nacht
+    Erwarten --> Aus : Nacht
     Aus --> Halt : Nacht beendet
 ```
 

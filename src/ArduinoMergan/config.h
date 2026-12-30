@@ -56,25 +56,33 @@ const byte LCD_ADRESSE = 0x27;   // Velxio-Standard (docs/hardware.md)
 
 // Tabelle 1 – Verkehrsampel
 const unsigned long ZEIT_SICHERHEITSZONE = 1000;
-const unsigned long ZEIT_KFZ_ROT         = 5000;
+// Rot (5 s) hat keine eigene Zahl: Es dauert so lange wie das Fußgänger-Grün.
 const unsigned long ZEIT_ROTGELB         = 1000;
 const unsigned long ZEIT_KFZ_GRUEN_MIN   = 5000;
 const unsigned long ZEIT_GELB            = 2000;
 
 // Tabelle 2 – Fußgängerampel
 const unsigned long ZEIT_FUSS_GRUEN   = 5000;
-const unsigned long ZEIT_FUSS_ROT_MIN = 7000;
+// Rot (mind. 7 s) ergibt sich aus dem Ablauf in fussgaenger.h.
 
 // E5: Wartezeit nach Tastendruck bis Gelb
 const unsigned long ZEIT_WARTEN_NACH_TASTER = 3000;
 
-// A3.4: Pfeil erlischt mindestens so lange vor Konflikt-Grün
-const unsigned long ZEIT_PFEIL_VORLAUF_AUS = 3000;
+// Vom Start des Fußgängerzyklus bis Fußgänger Grün (6 s) und bis zu dessen Ende (11 s)
+const unsigned long ZEIT_BIS_FUSS_GRUEN =
+  ZEIT_WARTEN_NACH_TASTER + ZEIT_GELB + ZEIT_SICHERHEITSZONE;
+const unsigned long ZEIT_BIS_FUSS_ENDE = ZEIT_BIS_FUSS_GRUEN + ZEIT_FUSS_GRUEN;
 
 // Nacht: Blinktakt Gelb (Annahme, nicht vorgegeben)
 const unsigned long ZEIT_BLINKEN = 500;
 
-// RTW: Dauer der Sonderschaltung (Annahme, offene Frage E14)
+// Umschalten auf eine andere Richtung: Gelb + Sicherheitszone + Rot-Gelb = 4 s
+const unsigned long ZEIT_UMSCHALTEN = ZEIT_GELB + ZEIT_SICHERHEITSZONE + ZEIT_ROTGELB;
+
+// Taster nur alle 20 ms abfragen: So stört das Prellen nicht.
+const unsigned long ZEIT_ENTPRELLEN = 20;
+
+// RTW: Dauer der Sonderschaltung (Annahme, E14)
 const unsigned long ZEIT_RTW_GRUEN = 10000;
 
 // Blindenampel: Takt bei Rot (1 Ton/s), bei Grün (4 Töne/s), Tonlänge

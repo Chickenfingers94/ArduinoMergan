@@ -4,7 +4,7 @@ Ergänzt die [README](../README.md), die den Ablauf und den Supervisor im Überb
 
 ## Datenfluss
 
-Die Module tauschen Daten nur über die Variablen in `zustand.h` aus. Kein Modul ruft ein anderes Modul auf, außer der Supervisor die Abläufe.
+Die Module tauschen Daten nur über die Variablen in `zustand.h` aus. Funktionen ruft ein Modul nur aus Dateien auf, die vorher eingebunden sind (z. B. `umschaltenAuf()` aus `kfz.h`).
 
 ```mermaid
 flowchart LR
@@ -26,15 +26,15 @@ flowchart LR
 | `config.h` | alle Pins und Zeiten | – |
 | `typen.h` | eigene Datentypen (`enum`) | – |
 | `zustand.h` | gemeinsame Variablen, Sollbild, `zeitUm()` | – |
-| `ausgaben.h` | Pins einrichten, Sollbild → LEDs | M1 |
-| `eingaben.h` | Taster lesen, Tastendruck merken | M2 |
-| `kfz.h` | Kfz-Ampeln setzen, Grundzustand | M2 |
+| `ausgaben.h` | Pins einrichten, Sollbild → LEDs | M1, M5, M8, M9 |
+| `eingaben.h` | Taster lesen, Tastendruck merken | M2, M6–M8 |
+| `kfz.h` | Kfz-Ampeln sicher umschalten, Grundzustand | M2, M7 |
 | `fussgaenger.h` | Fußgängerzyklus als Phasentabelle | M2, M3 |
 | `supervisor.h` | Modus nach Priorität wählen und ausführen | M2 → M9 |
 | `anzeige.h` | LCD-Countdown | M3 |
 | `akustik.h` | Blindenampel | M4 |
 | `pfeile.h` | Abbiegepfeile nach Konfliktmatrix | M5 |
-| `sicherheit.h` | Sicherheitsprüfung und Failsafe | M5 |
+| `sicherheit.h` | Sicherheitsprüfung und Failsafe | M5, M8, M9 |
 | `nacht_rtw.h` | Nachtschaltung und RTW | M6, M7 |
 | `bus.h` | Busampel | M8 |
 | `bahn.h` | Bahnübergang und Straßenbahnsignale | M9 |
@@ -52,9 +52,24 @@ if (zeitUm(schrittStart, ZEIT_GELB)) {   // 2 s vorbei?
 }
 ```
 
-**2. Tastendruck merken.** Ein Taster zählt nur im Moment des Drückens (Wechsel von HIGH auf LOW, wegen `INPUT_PULLUP`). Dann wird eine Merk-Variable gesetzt, z. B. `anforderungGemerkt = true`. Sie wird gelöscht, wenn der Fußgängerzyklus startet (und wieder gesetzt, falls der Bahnübergang ihn unterbricht, E11). So genügt ein kurzer Druck (A2.3), und während Nacht oder RTW geht nichts verloren (A6.1).
+**2. Tastendruck merken.** Ein Taster zählt nur im Moment des Drückens (Wechsel von HIGH auf LOW, wegen `INPUT_PULLUP`). Dann wird eine Merk-Variable gesetzt, z. B. `anforderungGemerkt = true`. Sie wird gelöscht, wenn der Fußgängerzyklus startet (und wieder gesetzt, falls Bahnübergang, RTW oder Nacht ihn unterbrechen, E11). So genügt ein kurzer Druck (A2.3), und während Nacht oder RTW geht nichts verloren (A6.1).
 
-**3. Phasentabelle.** Fußgängerzyklus und Bahnübergang stehen als Tabelle im Code (`struct Schritt` in `fussgaenger.h`). Jede Zeile ist ein Schritt mit Dauer und Signalbildern. Die Tabelle im Code sieht aus wie die in [zeitablauf.md](zeitablauf.md), eine Zeitänderung ist eine Zahl.
+**3. Phasentabelle.** Der Fußgängerzyklus steht als Tabelle im Code (`struct Schritt` in `fussgaenger.h`), die Zeiten des Bahnübergangs als Liste in `config.h`. Jede Zeile ist ein Schritt mit Dauer und Signalbildern. Die Tabelle im Code sieht aus wie die in [zeitablauf.md](zeitablauf.md), eine Zeitänderung ist eine Zahl.
+
+## Umschalten: eine Funktion für alle Wechsel
+
+RTW, Bahnübergang und Grundzustand rufen `umschaltenAuf(nord, ost, sued, west)` auf (`kfz.h`). `true` heißt: Diese Richtung soll Grün bekommen. Die Funktion schaut, wie lange der Modus schon läuft (E19):
+
+| Zeit seit Moduswechsel | soll Grün bekommen | soll Rot bekommen |
+|---|---|---|
+| 0–2 s | Rot (oder Gelb, wenn sie aus der Nacht kommt) | Gelb, falls sie Grün war oder aus der Nacht kommt |
+| 2–3 s | Rot | Rot |
+| 3–4 s | Rot-Gelb | Rot |
+| ab 4 s | Grün | Rot |
+
+Wartet ein Bus vor der roten Westampel, dauert Rot 2 s länger: Rot-Gelb von 5 bis 6 s, Grün ab 6 s (B1.4, E20).
+
+Wer schon Grün hat und Grün behalten soll, bleibt einfach Grün.
 
 ## Failsafe
 
@@ -66,7 +81,7 @@ Erkennt `sollbildIstSicher()` einen Konflikt, setzt `failsafe()` alle Kfz- und F
 - deutsche, sprechende Namen (`fussgaengerAblauf()`, nicht `fga()`)
 - Funktionen höchstens etwa 30 Zeilen
 - jede Datei beginnt mit einem Kommentarkopf: **Was**, **Warum**, Anforderungs-IDs, Meilenstein, **Erklärt von**
-- offene Stellen sind mit `// TODO M1` bis `// TODO M9` markiert
+- wer eine Datei erklärt, trägt sich oben bei **Erklärt von** ein
 
 ## Gegenüber dem ersten Entwurf geändert
 

@@ -4,7 +4,7 @@
 
 Projektarbeit LF7 (ITS25-1): Ein **Arduino Mega 2560** steuert im Simulator **[Velxio](https://velxio.dev/docs/)** eine Kreuzung mit Verkehrs- und Fußgängerampeln, Abbiegepfeilen, Nachtschaltung, Rettungswagen-Vorrang, Busampel und Bahnübergang.
 
-**Team:** Lennart Fricke · *Partner/in: TODO* · **Abgabe:** 20.12.2026, 20:00 Uhr als `2026-12-20_Projekt_Vorname-Nachname.vlx`
+**Team:** Lennart Fricke · Ole *(Nachname: TODO)* · **Abgabe:** 31.12.2026, 20:00 Uhr (Frist in Moodle) als `2026-12-20_Projekt_Vorname-Nachname.vlx`
 
 <p align="center">
   <img width="480" alt="Kreuzung" src="https://github.com/user-attachments/assets/47c20411-0775-4ba4-b1ce-bfa7fbc33960" />
@@ -34,7 +34,7 @@ Der Supervisor entscheidet in jedem Durchlauf, welcher **Modus** gilt. Er fragt 
 
 ```mermaid
 flowchart TD
-    START(["Supervisor"]) --> B{"Bahnübergang schließt<br>und nicht Nacht?"}
+    START(["Supervisor"]) --> B{"Bahnübergang zu?<br>(nachts nur mit RTW)"}
     B -->|ja| MB["Bahn-Räumung<br>Süd Grün, Südarm gesperrt"]
     B -->|nein| R{"RTW-Taster<br>gedrückt?"}
     R -->|ja| MR["RTW<br>nur RTW-Richtung Grün"]
@@ -47,8 +47,8 @@ flowchart TD
 
 Drei Regeln dazu:
 
-- **Nichts geht verloren.** Ein Tastendruck wird gemerkt und abgearbeitet, sobald kein wichtigerer Modus mehr läuft. Unterbricht der Bahnübergang einen Ablauf, wird er danach wiederholt.
-- **Der Bahnübergang läuft immer**, alle 60 s, auch bei Nacht und RTW. Der Supervisor fragt nur ab, ob er gerade schließt. Nachts blinkt die Kreuzung dabei weiter.
+- **Nichts geht verloren.** Ein Tastendruck wird gemerkt und abgearbeitet, sobald kein wichtigerer Modus mehr läuft. Wird ein Fußgängerzyklus oder RTW unterbrochen, startet er danach neu.
+- **Der Bahnübergang läuft immer**, alle 60 s, auch bei Nacht und RTW. Der Supervisor fragt nur ab, ob er gerade schließt. Nachts blinkt die Kreuzung dabei weiter, außer ein RTW wartet.
 - **Der Supervisor schaltet keine LEDs.** Er wählt nur den Modus, und der Ablauf des Modus füllt das Sollbild.
 
 ## 3. Der Code
@@ -64,24 +64,26 @@ Jeder Schritt steht in eigenen Dateien in [`src/ArduinoMergan/`](src/ArduinoMerg
 | 4 Prüfung | `sicherheit.h` | Konflikte erkennen, Failsafe |
 | 5 Ausgabe | `ausgaben.h`, `anzeige.h`, `akustik.h` | LEDs, LCD, Buzzer |
 
-`ArduinoMergan.ino` bindet alle Dateien ein und ruft sie in `loop()` in dieser Reihenfolge auf. Offene Stellen sind mit `// TODO M1` bis `// TODO M9` markiert.
+`ArduinoMergan.ino` bindet alle Dateien ein und ruft sie in `loop()` in dieser Reihenfolge auf. Ausnahme: `bahnAblauf()` läuft schon vor dem Supervisor, weil dieser den Bahnschritt abfragt. Wer welche Datei erklärt, tragt ihr im Kopf der Datei ein (`Erklärt von: TODO`).
 
 ## 4. Stand und nächste Schritte
 
 | | Meilenstein |
 |---|---|
 | ✅ | Planung und Grundgerüst (kompiliert) |
-| ⬜ | **M1** Aufbau in Velxio, LEDs ansteuern |
-| ⬜ | **M2** Grundzustand und Fußgängerzyklus |
-| ⬜ | **M3** LCD-Countdown · **M4** Blindenampel |
-| ⬜ | **M5** Abbiegepfeile und Sicherheitsprüfung |
-| ⬜ | **M6** Nacht · **M7** RTW |
-| ⬜ | **M8** Busampel · **M9** Bahnübergang |
+| 🟡 | **M1** Aufbau in Velxio, LEDs ansteuern |
+| 🟡 | **M2** Grundzustand und Fußgängerzyklus |
+| 🟡 | **M3** LCD-Countdown · **M4** Blindenampel |
+| 🟡 | **M5** Abbiegepfeile und Sicherheitsprüfung (Konfliktmatrix noch ausfüllen) |
+| 🟡 | **M6** Nacht · **M7** RTW |
+| 🟡 | **M8** Busampel · **M9** Bahnübergang |
+
+✅ fertig · 🟡 Code fertig, [Tests](docs/tests.md) durch das Team offen · ⬜ offen
 
 ## 5. Mitarbeiten
 
 1. Docker Desktop starten, dann `docker start velxio`, <http://localhost:3080> öffnen und das Board **Arduino Mega 2560** wählen.
-2. Jede Datei aus `src/ArduinoMergan/` in Velxio mit gleichem Namen anlegen. Unter **Libraries** die Bibliothek **LiquidCrystal I2C** installieren.
+2. Mit **Open project** die Datei `velxio/ArduinoMergan.vlx` öffnen. Unter **Libraries** die Bibliothek **LiquidCrystal I2C** installieren. Das Velxio-Fenster sichtbar lassen, sonst läuft die Simulation viel zu langsam.
 3. Einen Meilenstein umsetzen, in Velxio testen ([Tests](docs/tests.md)) und committen, z. B. `M2: Grundzustand (A2.1)`. GitHub prüft bei jedem Push automatisch, ob der Code kompiliert.
 4. Am Ende jeder Sitzung das Projekt als `.vlx` exportieren und im Ordner `velxio/` ablegen.
 

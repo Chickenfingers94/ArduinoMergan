@@ -8,7 +8,7 @@ Alle Zeitstrahlen beginnen bei **t = 0 s = Druck auf den Anforderungstaster** im
 
 - Das LCD-Beispiel `Gruen in 6s` passt genau zu: **3 s Wartezeit + 2 s Gelb + 1 s Sicherheitszone = 6 s** (E5).
 - Tabelle 1 nennt für die Verkehrsampel **Sicherheitszone 1 s + Rot 5 s**. Tabelle 2 nennt für die Fußgänger **Grün 5 s**. Die Fußgänger sind also genau so lange grün, wie die Verkehrsampel nach der Sicherheitszone rot ist.
-- Tabelle 2 „Rot 7 s“ verstehen wir als Mindest-Rotzeit der Fußgänger, bevor eine neue Anforderung wieder Grün bringt (= Rot-Gelb 1 s + Mindestgrün 5 s des Verkehrs + 1 s).
+- Tabelle 2 „Rot 7 s“ verstehen wir als Mindest-Rotzeit der Fußgänger, bevor eine neue Anforderung wieder Grün bringt (mindestens Rot-Gelb 1 s + Mindestgrün 5 s des Verkehrs + 1 s). Bei uns sind es mindestens 12 s, weil 3 s Wartezeit und 2 s Gelb dazukommen (1 + 5 + 3 + 2 + 1).
 
 ## Variante A: Nur West-Ost wird unterbrochen
 
@@ -39,7 +39,7 @@ gantt
 | Prüfung | Ergebnis |
 |---|---|
 | Tabelle 1 (Sz 1, Rot 5, Rot-Gelb 1, Grün 5, Gelb 2) | passt genau |
-| Tabelle 2 (Sz 1, Grün 5, Rot 7) | passt genau |
+| Tabelle 2 (Sz 1, Grün 5, Rot 7) | Sz und Grün passen genau, Rot ist mit mindestens 12 s eingehalten |
 | LCD `W/O: Gruen in 6s` bei t = 0 | passt |
 | Schwäche | Nord-Süd bekommt im Normalbetrieb nie Grün |
 
@@ -82,6 +82,29 @@ gantt
 | Stärke | realistischer, beide Richtungen kommen dran |
 
 **Entscheidung:** ☑ Variante A ☐ Variante B → E8 in [entscheidungen.md](entscheidungen.md)
+
+## Fußgängerzyklus mit wartendem Bus (B1.4, E20)
+
+Der Bus meldet sich an, während West-Ost Rot hat. Der Zyklus endet dann nach dem Fußgänger-Grün (t = 11 s), und der Grundzustand schaltet West-Ost mit Bus-Vorlauf wieder ein.
+
+```mermaid
+gantt
+    title Rückkehr mit Bus-Vorlauf
+    dateFormat ss
+    axisFormat %S s
+    section Verkehr W-O
+    Rot                    :crit, a1, 06, 10s
+    Rot-Gelb               :a2, 16, 1s
+    Grün                   :a3, 17, 7s
+    section Busampel
+    Halt                   :crit, b1, 06, 8s
+    Fahrt frei             :b2, 14, 5s
+    Halt zu erwarten       :b3, 19, 2s
+    Halt                   :crit, b4, 21, 3s
+    section Fußgänger W/O
+    Grün                   :c1, 06, 5s
+    Rot                    :crit, c2, 11, 13s
+```
 
 ## Bahnübergang aus dem Grundzustand (B2)
 

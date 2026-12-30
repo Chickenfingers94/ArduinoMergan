@@ -27,7 +27,7 @@ void setup() {
   Serial.begin(9600);
   pinsEinrichten();
   anzeigeStarten();
-  modusWechseln(MODUS_GRUND);
+  // Der Grundzustand ist schon in zustand.h eingestellt.
 }
 
 void loop() {

@@ -1,6 +1,6 @@
 // =============================================================
 // ausgaben.h – Pins einrichten und das Sollbild auf die LEDs schreiben
-// Meilenstein: M1                        Erklärt von: TODO
+// Meilenstein: M1, M5, M8, M9            Erklärt von: TODO
 //
 // Was:   pinsEinrichten() stellt alle Pins ein (einmal in setup()).
 //        ausgabenSchreiben() setzt jede LED passend zum Sollbild.
@@ -79,10 +79,19 @@ void kfzAmpelSchreiben(byte richtung) {
   digitalWrite(PIN_KFZ_GRUEN[richtung], gruen);
 }
 
+// Schaltet ein weißes Signal für Bus oder Straßenbahn (Abbildung 2b).
+void weissSchreiben(WeissSignal signal, byte pinHalt, byte pinErwarten, byte pinFrei) {
+  digitalWrite(pinHalt,     signal == WEISS_HALT);
+  digitalWrite(pinErwarten, signal == WEISS_ERWARTEN);
+  digitalWrite(pinFrei,     signal == WEISS_FREI);
+}
+
 // Schreibt das komplette Sollbild auf alle Ausgänge.
 void ausgabenSchreiben() {
   for (byte r = 0; r < 4; r++) {
     kfzAmpelSchreiben(r);
+    digitalWrite(PIN_PFEIL_LINKS[r],  pfeilLinks[r]);
+    digitalWrite(PIN_PFEIL_RECHTS[r], pfeilRechts[r]);
   }
 
   // Fußgängerampeln
@@ -91,7 +100,14 @@ void ausgabenSchreiben() {
   digitalWrite(PIN_FUSS_WO_ROT,   fussWO == FUSS_ROT);
   digitalWrite(PIN_FUSS_WO_GRUEN, fussWO == FUSS_GRUEN);
 
-  // TODO M5: Pfeile
-  // TODO M8: Busampel
-  // TODO M9: Lichtzeichen und Straßenbahnsignale
+  // Busampel (B1)
+  weissSchreiben(busSignal, PIN_BUS_HALT, PIN_BUS_ERWARTEN, PIN_BUS_FREI);
+
+  // Bahnübergang: Andreaskreuze und die Signale beider Gleise (B2)
+  digitalWrite(PIN_BAHN_GELB, bahnLicht == LZ_GELB);
+  digitalWrite(PIN_BAHN_ROT,  bahnLicht == LZ_ROT);
+  for (byte gleis = 0; gleis < 2; gleis++) {
+    weissSchreiben(tramSignal[gleis], PIN_TRAM_HALT[gleis],
+                   PIN_TRAM_ERWARTEN[gleis], PIN_TRAM_FREI[gleis]);
+  }
 }

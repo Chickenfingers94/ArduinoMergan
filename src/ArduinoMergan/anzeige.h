@@ -23,9 +23,8 @@ void anzeigeStarten() {
 }
 
 // Schreibt eine Zeile, z. B. "W/O: Gruen in 6s". Bei -1 ohne Zeit.
+// Ab 10 s passt das "s" nicht mehr in die 16 Zeichen und fehlt.
 void zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {
-  lcd.setCursor(0, zeile);
-  lcd.print("                ");   // alte Zeile löschen (16 Leerzeichen)
   lcd.setCursor(0, zeile);
   if (zeile == 0) lcd.print("N/S:");
   else            lcd.print("W/O:");
@@ -36,6 +35,7 @@ void zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {
     lcd.print(sekunden);
     lcd.print("s");
   }
+  lcd.print("            ");   // Rest der alten Zeile überschreiben
 }
 
 // Was steht gerade auf dem LCD? -2 = noch nichts geschrieben

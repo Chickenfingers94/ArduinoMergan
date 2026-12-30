@@ -12,18 +12,31 @@
 #include "zustand.h"
 #include "kfz.h"
 
-// Nacht: alle Kfz-Ampeln blinken gelb, Fußgänger aus, Pfeile aus.
+// Nacht: alle Kfz-Ampeln blinken gelb, Fußgängerampeln aus (A4.2).
 void nachtAblauf() {
-  // TODO M6: im Takt ZEIT_BLINKEN zwischen KFZ_GELB und KFZ_AUS wechseln,
-  //          fussNS/fussWO = FUSS_AUS, keine Countdowns
+  // millis() / 500 zählt jede halbe Sekunde eins weiter: gerade = an, ungerade = aus.
+  bool gelbAn = (millis() / ZEIT_BLINKEN) % 2 == 0;
+  KfzSignal signal = KFZ_AUS;
+  if (gelbAn) {
+    signal = KFZ_GELB;
+  }
+  westOstSetzen(signal);
+  nordSuedSetzen(signal);
+  fussNS = FUSS_AUS;
+  fussWO = FUSS_AUS;
 }
 
-// RTW: nur rtwRichtung bekommt Grün, alles andere Rot.
-// Grüne Ampeln laufen vorher über Gelb und Sicherheitszone auf Rot (A6.2).
-// Gibt true zurück, wenn die Sonderschaltung beendet ist.
+// RTW: nur rtwRichtung bekommt Grün, alles andere Rot (A5.2).
+// Grüne Ampeln laufen vorher über Gelb auf Rot (A6.2).
+// Gibt true zurück, wenn die Sonderschaltung beendet ist (E14).
 bool rtwAblauf() {
-  // TODO M7: Schritte: andere Ampeln Gelb -> Sicherheitszone ->
-  //          RTW-Richtung Rot-Gelb -> Grün für ZEIT_RTW_GRUEN (E14);
-  //          am Ende rtwRichtung = KEINE_RICHTUNG
+  fussgaengerRotSetzen();
+  umschaltenAuf(rtwRichtung == NORD, rtwRichtung == OST,
+                rtwRichtung == SUED, rtwRichtung == WEST);
+
+  if (zeitUm(schrittStart, ZEIT_UMSCHALTEN + ZEIT_RTW_GRUEN)) {
+    rtwRichtung = KEINE_RICHTUNG;
+    return true;
+  }
   return false;
 }

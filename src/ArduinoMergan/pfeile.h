@@ -15,12 +15,18 @@
 #include "bahn.h"
 
 void pfeileBerechnen() {
-  // Erst alle Pfeile aus – dann nur die erlaubten einschalten.
+  // Erst alle Pfeile aus. So sind sie auch bei Nacht und RTW aus (A4.4, A5.4).
   for (byte r = 0; r < 4; r++) {
     pfeilLinks[r]  = false;
     pfeilRechts[r] = false;
   }
-  // TODO M5: In Nacht und RTW bleiben alle aus (A4.4, A5.4).
-  // TODO M5: Sonst: Ergebnis der Konfliktmatrix je Phase eintragen.
-  // TODO M9: Pfeile in Richtung Süd aus, solange suedarmGesperrt() (B2.5).
+
+  // Im Grundzustand und im Fußgängerzyklus zeigen die Überwege N/S Grün
+  // (oder werden gleich Grün). Damit hat jeder Pfeil einen Konflikt (E21).
+  // Konfliktfrei ist nur die Bahn-Räumung: Dort zeigt allein Süd Grün.
+  // A3.4: Danach dauert es 4 s bis West-Ost Grün und 3 s bis zu einem Bus.
+  if (modus == MODUS_BAHN && kfz[SUED] == KFZ_GRUEN) {
+    pfeilLinks[SUED]  = true;
+    pfeilRechts[SUED] = true;
+  }
 }
