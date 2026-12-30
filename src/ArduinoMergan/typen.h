@@ -24,5 +24,5 @@ enum WeissSignal { WEISS_AUS, WEISS_HALT, WEISS_ERWARTEN, WEISS_FREI };
 // Lichtzeichen am Andreaskreuz (Abbildung 2c)
 enum Lichtzeichen { LZ_AUS, LZ_GELB, LZ_ROT };
 
-// Betriebsmodus der Kreuzung (docs/zustaende.md, Diagramm 2)
+// Betriebsmodus der Kreuzung (Block 4 im Diagramm, README.md)
 enum Modus { MODUS_GRUND, MODUS_FUSSGAENGER, MODUS_NACHT, MODUS_RTW, MODUS_BAHN };

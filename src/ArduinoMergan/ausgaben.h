@@ -1,5 +1,6 @@
 // =============================================================
 // ausgaben.h – Pins einrichten und das Sollbild auf die LEDs schreiben
+// Block 7 im Diagramm (README.md)
 // Meilenstein: M1, M5, M8, M9            Erklärt von: TODO
 //
 // Was:   pinsEinrichten() stellt alle Pins ein (einmal in setup()).

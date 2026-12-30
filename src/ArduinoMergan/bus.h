@@ -1,5 +1,6 @@
 // =============================================================
 // bus.h – Busampel in der Westzufahrt (B1)
+// Block 5 im Diagramm (README.md)
 // Meilenstein: M8                        Erklärt von: TODO
 //
 // Was:   Eigener kleiner Ablauf: Halt -> (Anmeldung) -> Fahrt frei 5 s

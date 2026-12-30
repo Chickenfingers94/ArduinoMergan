@@ -1,5 +1,6 @@
 // =============================================================
 // eingaben.h – Taster lesen und Tastendrücke merken
+// Block 1 im Diagramm (README.md)
 // Meilenstein: M2, M6, M7, M8            Erklärt von: TODO
 //
 // Was:   Erkennt, wann ein Taster NEU gedrückt wurde, und setzt die

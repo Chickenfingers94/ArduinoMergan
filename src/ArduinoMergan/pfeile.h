@@ -1,5 +1,6 @@
 // =============================================================
 // pfeile.h – Abbiegepfeile nach Konfliktmatrix
+// Block 5 im Diagramm (README.md)
 // Meilenstein: M5                        Erklärt von: TODO
 //
 // Was:   Entscheidet für jeden der 8 Pfeile, ob er leuchten darf.

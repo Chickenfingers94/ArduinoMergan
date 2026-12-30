@@ -1,7 +1,6 @@
 # Anforderungen
 
-Jede Anforderung hat eine ID. Die IDs stehen in den Code-Kommentaren und in den Commit-Nachrichten. Abgehakt wird erst, wenn die Anforderung in Velxio getestet ist.
-Originaltext mit Abbildungen und Zeittabellen: [aufgabenstellung.md](aufgabenstellung.md). Wie wir offene Punkte auslegen: [entscheidungen.md](entscheidungen.md). Wie wir testen: [tests.md](tests.md).
+Die IDs stehen auch in den Code-Kommentaren. Abgehakt wird erst, was wir in Velxio selbst getestet haben. Der Originaltext mit den Tabellen 1 bis 3 steht in Moodle, die Zeiten daraus in `config.h`.
 
 ## A1 – Kreuzung aufbauen
 
@@ -73,3 +72,18 @@ Originaltext mit Abbildungen und Zeittabellen: [aufgabenstellung.md](aufgabenste
 - [ ] **B2.5** Schritte 2–7: alle Ströme in den Südarm Rot (geradeaus aus Nord, Pfeile Richtung Süd)
 - [ ] **B2.6** Bahnübergang arbeitet immer, auch bei Nacht und RTW
 - [ ] **B2.7** Bahnübergang hat Vorrang: RTW über den geschlossenen Übergang wartet; RTW unterbricht den Bahnablauf nie
+
+## So testen wir
+
+| Aktion | Erwartet | Prüft | Ergebnis, Datum, wer |
+|---|---|---|---|
+| nichts drücken | West-Ost Grün, Nord-Süd Rot, Überwege N/S Grün | A2.1, A2.4 | |
+| gelben Taster kurz drücken | 3 s warten, 2 s Gelb, 1 s alles Rot, 5 s Fußgänger Grün, 1 s Rot-Gelb, Grün; das LCD zählt ab `Gruen in 6s`, dann ab `Rot in 5s` | A2.2–A2.11 | |
+| dabei zuhören (Velxio neuer als 12.12.2026) | Rot: 1 Ton/s, Grün: 4 Töne/s | A2.12–A2.14 | |
+| schwarzen Taster drücken, danach den gelben | alles blinkt gelb, Rest aus; dann Grundzustand und Fußgängerzyklus | A2.15, A4, A6.1, B1.6 | |
+| jeden roten Taster drücken | die anderen gehen über Gelb auf Rot, nur die RTW-Richtung hat 10 s Grün | A5, A6.2 | |
+| während RTW den gelben Taster drücken | nichts, erst nach dem RTW startet der Zyklus | A5.3, A6.1 | |
+| blauen Taster drücken | 5 s Fahrt frei, 2 s Halt zu erwarten, Halt | B1.1–B1.5 | |
+| blauen Taster bei Fußgänger-Grün drücken | der Bus fährt 3 s vor West | B1.4 | |
+| 60 s und nochmal 60 s warten | nach 4 s Süd Grün mit Pfeilen, 10 s Lichtzeichen Gelb, 13 s Rot, 15 bis 23 s Bahn frei, 27 s Ende; die zweite Bahn kommt vom anderen Gleis | A3, B2.1–B2.6 | |
+| roten Taster drücken, solange die Bahn kommt | der RTW wartet, bis der Übergang frei ist | B2.7 | |

@@ -1,5 +1,6 @@
 // =============================================================
 // kfz.h – Verkehrsampeln umschalten und Grundzustand
+// Block 4e im Diagramm (README.md)
 // Meilenstein: M2, M7                    Erklärt von: TODO
 //
 // Was:   umschaltenAuf() bringt die Kreuzung sicher von jedem Zustand

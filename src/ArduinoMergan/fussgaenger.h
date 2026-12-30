@@ -1,12 +1,12 @@
 // =============================================================
 // fussgaenger.h – Fußgängerzyklus als Phasentabelle
+// Block 4d im Diagramm (README.md)
 // Meilenstein: M2 (Ablauf), M3 (Countdown)   Erklärt von: TODO
 //
 // Was:   Nach einer Anforderung wird diese Tabelle Zeile für Zeile
 //        abgearbeitet. Jede Zeile = ein Schritt mit fester Dauer.
-// Warum: Die Tabelle im Code sieht aus wie die Tabelle in
-//        docs/zeitablauf.md. Eine Zeitänderung ist eine Zahl, und man
-//        sieht auf einen Blick, was in jedem Schritt leuchtet.
+// Warum: Eine Zeitänderung ist eine Zahl, und man sieht
+//        auf einen Blick, was in jedem Schritt leuchtet.
 // Anforderungen: A2.2, A2.5, A2.6, A2.9, A2.10, B1.4
 // Entscheidung: E8 – Variante A, nur West-Ost wird unterbrochen
 // =============================================================

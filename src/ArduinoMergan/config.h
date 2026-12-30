@@ -1,7 +1,7 @@
 // =============================================================
 // config.h – alle Pins und Zeiten an EINER Stelle
 //
-// Was:   Pin-Nummern (docs/hardware.md) und Zeiten (Tabellen 1–3).
+// Was:   Pin-Nummern und Zeiten (Tabellen 1–3).
 // Warum: Keine Zahlen verstreut im Code. Pin tauschen oder Zeit
 //        ändern = genau eine Zeile in dieser Datei.
 // =============================================================
@@ -48,7 +48,7 @@ const byte PIN_TASTER_RTW[4]      = {A2, A3, A4, A5};   // rot, N O S W
 const byte PIN_TASTER_BUS         = A6;   // blau
 
 // ---------------- LCD ----------------
-const byte LCD_ADRESSE = 0x27;   // Velxio-Standard (docs/hardware.md)
+const byte LCD_ADRESSE = 0x27;   // Velxio-Standard
 
 // =============================================================
 // Zeiten in Millisekunden

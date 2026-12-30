@@ -62,7 +62,7 @@ Und: Der Pfeil erlischt **mindestens 3 s**, bevor einer dieser Ströme Grün bek
 
 ## Auswertung (nach dem Ausfüllen)
 
-Für jeden Zustand aus [zeitablauf.md](zeitablauf.md) eintragen, welche Pfeile leuchten dürfen:
+Für jeden Zustand eintragen, welche Pfeile leuchten dürfen:
 
 | Phase | Erlaubte Pfeile | Begründung |
 |---|---|---|

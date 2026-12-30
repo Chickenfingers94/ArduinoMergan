@@ -1,5 +1,6 @@
 // =============================================================
 // bahn.h – Bahnübergang und Straßenbahnsignale (B2)
+// Block 2 und 4a im Diagramm (README.md)
 // Meilenstein: M9                        Erklärt von: TODO
 //
 // Was:   Ein eigener Ablauf nach Tabelle 3, der IMMER läuft – auch

@@ -4,7 +4,7 @@
 //
 // Aufbau: Jedes Modul steht in einer eigenen .h-Datei und wird hier
 // eingebunden. Die Module tauschen Daten nur über zustand.h aus.
-// Ablauf und Supervisor: README.md, Details: docs/architektur.md
+// Diagramm und Blocknummern: README.md
 // =============================================================
 
 #include "config.h"       // Pins und Zeiten
@@ -31,18 +31,19 @@ void setup() {
 }
 
 void loop() {
-  eingabenLesen();        // 1. Tastendrücke merken
-  bahnAblauf();           // 2. Bahnübergang läuft immer
-  modusBestimmen();       // 3. Supervisor: Modus nach Priorität
-  modusAusfuehren();      // 4. Ablauf des Modus -> Sollbild
-  pfeileBerechnen();      // 5. Abbiegepfeile
-  busAblauf();            // 6. Busampel
+  // Die Nummern sind die Blöcke im Diagramm (README.md).
+  eingabenLesen();              // 1 Taster merken
+  bahnAblauf();                 // 2 Bahnübergang läuft immer
+  modusBestimmen();             // 3 Supervisor: Was ist am wichtigsten?
+  modusAusfuehren();            // 4 Ablauf des Modus -> Sollbild
+  pfeileBerechnen();            // 5 Abbiegepfeile
+  busAblauf();                  // 5 Busampel
 
-  if (!sollbildIstSicher()) {   // 7. Sicherheitsprüfung
+  if (!sollbildIstSicher()) {   // 6 Sicher?
     failsafe();
   }
 
-  ausgabenSchreiben();    // 8. Sollbild -> LEDs
-  anzeigeAktualisieren(); // 9. LCD
-  akustikAblauf();        // 10. Buzzer
+  ausgabenSchreiben();          // 7 Sollbild -> LEDs
+  anzeigeAktualisieren();       // 7 LCD
+  akustikAblauf();              // 7 Buzzer
 }

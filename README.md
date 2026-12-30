@@ -2,103 +2,72 @@
 
 [![Kompilieren](https://github.com/Chickenfingers94/ArduinoMergan/actions/workflows/kompilieren.yml/badge.svg)](https://github.com/Chickenfingers94/ArduinoMergan/actions/workflows/kompilieren.yml)
 
-Projektarbeit LF7 (ITS25-1): Ein **Arduino Mega 2560** steuert im Simulator **[Velxio](https://velxio.dev/docs/)** eine Kreuzung mit Verkehrs- und Fußgängerampeln, Abbiegepfeilen, Nachtschaltung, Rettungswagen-Vorrang, Busampel und Bahnübergang.
+LF7, ITS25-1 · Lennart Fricke und Ole *(Nachname: TODO)* · Arduino Mega 2560 im Simulator [Velxio](https://velxio.dev/docs/)
 
-**Team:** Lennart Fricke · Ole *(Nachname: TODO)* · **Abgabe:** 31.12.2026, 20:00 Uhr (Frist in Moodle) als `2026-12-20_Projekt_Vorname-Nachname.vlx`
+<img width="420" alt="Kreuzung" src="https://github.com/user-attachments/assets/47c20411-0775-4ba4-b1ce-bfa7fbc33960" />
 
-<p align="center">
-  <img width="480" alt="Kreuzung" src="https://github.com/user-attachments/assets/47c20411-0775-4ba4-b1ce-bfa7fbc33960" />
-</p>
+## So funktioniert es
 
-## 1. Die Idee
-
-Die Steuerung arbeitet **ohne `delay()`**. `loop()` läuft tausende Male pro Sekunde durch und prüft mit `millis()`, ob eine Phase vorbei ist. So reagiert die Ampel jederzeit auf Taster, und LCD, Buzzer und Bahnübergang laufen gleichzeitig weiter.
-
-Jeder Durchlauf hat immer dieselben fünf Schritte:
-
-```mermaid
-flowchart LR
-    E["1 Eingaben<br>Tastendruck merken"] --> S["2 Supervisor<br>Modus wählen"]
-    S --> A["3 Ablauf<br>Sollbild füllen"]
-    A --> P{"4 Sollbild<br>sicher?"}
-    P -->|ja| O["5 Ausgabe<br>LEDs, LCD, Buzzer"]
-    P -->|nein| F["Failsafe<br>alles Rot"]
-    F --> O
-```
-
-Das **Sollbild** ist eine Sammlung von Variablen, die beschreibt, was jede Ampel gerade zeigen *soll*. Die Module schreiben nur hinein. LEDs schaltet allein Schritt 5, und auch erst, nachdem Schritt 4 das Sollbild auf Konflikte geprüft hat.
-
-## 2. Der Supervisor
-
-Der Supervisor entscheidet in jedem Durchlauf, welcher **Modus** gilt. Er fragt die Anforderungen der Reihe nach ab. Was weiter oben steht, hat Vorrang:
+`loop()` läuft immer wieder durch dieselben sieben Blöcke. Kein Block wartet mit `delay()`. Deshalb reagiert die Kreuzung jederzeit auf Taster.
 
 ```mermaid
 flowchart TD
-    START(["Supervisor"]) --> B{"Bahnübergang zu?<br>(nachts nur mit RTW)"}
-    B -->|ja| MB["Bahn-Räumung<br>Süd Grün, Südarm gesperrt"]
-    B -->|nein| R{"RTW-Taster<br>gedrückt?"}
-    R -->|ja| MR["RTW<br>nur RTW-Richtung Grün"]
-    R -->|nein| N{"Nacht<br>aktiv?"}
-    N -->|ja| MN["Nacht<br>Gelb blinkt"]
-    N -->|nein| F{"Fußgänger<br>angefordert?"}
-    F -->|ja| MF["Fußgängerzyklus"]
-    F -->|nein| MG["Grundzustand<br>West-Ost Grün"]
+    B1["1 Taster merken"] --> B2["2 Bahnübergang<br>läuft immer, alle 60 s"]
+    B2 --> B3{"3 Supervisor<br>Was ist am wichtigsten?"}
+    B3 -->|"Vorrang 1: Bahn kommt"| BAHN["4a Bahn<br>nur Süd Grün"]
+    B3 -->|"Vorrang 2: RTW"| RTW["4b RTW<br>nur RTW-Richtung Grün"]
+    B3 -->|"Vorrang 3: Nacht"| NACHT["4c Nacht<br>Gelb blinkt"]
+    B3 -->|"Vorrang 4: Fußgänger"| FUSS["4d Fußgängerzyklus"]
+    B3 -->|"sonst"| GRUND["4e Grundzustand<br>West-Ost Grün"]
+    BAHN & RTW & NACHT & FUSS & GRUND --> B5["5 Pfeile und Bus"]
+    B5 --> B6{"6 Sicher?"}
+    B6 -->|ja| B7["7 Ausgabe<br>LEDs, LCD, Buzzer"]
+    B6 -->|nein| FS["Failsafe: alles Rot"] --> B7
+    B7 -->|"nächster Durchlauf"| B1
 ```
 
-Drei Regeln dazu:
+- **Sollbild:** Die Blöcke 2 bis 5 schalten keine LED. Sie schreiben nur in Variablen, was die Ampeln zeigen *sollen*. Block 6 prüft das, erst Block 7 schaltet.
+- **Nichts geht verloren:** Ein Tastendruck bleibt gemerkt, bis er an der Reihe ist.
+- **Ausnahme zu Vorrang 1:** Nachts blinkt die Kreuzung weiter, wenn die Bahn kommt. Nur mit wartendem RTW wird geräumt.
 
-- **Nichts geht verloren.** Ein Tastendruck wird gemerkt und abgearbeitet, sobald kein wichtigerer Modus mehr läuft. Wird ein Fußgängerzyklus oder RTW unterbrochen, startet er danach neu.
-- **Der Bahnübergang läuft immer**, alle 60 s, auch bei Nacht und RTW. Der Supervisor fragt nur ab, ob er gerade schließt. Nachts blinkt die Kreuzung dabei weiter, außer ein RTW wartet.
-- **Der Supervisor schaltet keine LEDs.** Er wählt nur den Modus, und der Ablauf des Modus füllt das Sollbild.
+## Welcher Block steht wo im Code?
 
-## 3. Der Code
+Die Nummern stehen auch in `loop()` und oben in jeder Datei.
 
-Jeder Schritt steht in eigenen Dateien in [`src/ArduinoMergan/`](src/ArduinoMergan/):
-
-| Schritt | Dateien | Aufgabe |
+| Block | Datei | Wichtigste Funktion |
 |---|---|---|
-| Grundlagen | `config.h`, `typen.h`, `zustand.h` | Pins und Zeiten, Datentypen, gemeinsame Variablen und Sollbild |
-| 1 Eingaben | `eingaben.h` | Taster lesen, Tastendruck merken |
-| 2 Supervisor | `supervisor.h` | Modus nach Priorität wählen |
-| 3 Ablauf | `kfz.h`, `fussgaenger.h`, `nacht_rtw.h`, `bahn.h`, `pfeile.h`, `bus.h` | je Modus das Sollbild füllen |
-| 4 Prüfung | `sicherheit.h` | Konflikte erkennen, Failsafe |
-| 5 Ausgabe | `ausgaben.h`, `anzeige.h`, `akustik.h` | LEDs, LCD, Buzzer |
+| 1 Taster merken | [`eingaben.h`](src/ArduinoMergan/eingaben.h) | `eingabenLesen()` |
+| 2 Bahnübergang | [`bahn.h`](src/ArduinoMergan/bahn.h) | `bahnAblauf()` |
+| 3 Supervisor | [`supervisor.h`](src/ArduinoMergan/supervisor.h) | `modusBestimmen()` |
+| 4a Bahn | [`bahn.h`](src/ArduinoMergan/bahn.h) | `bahnRaeumungAblauf()` |
+| 4b RTW, 4c Nacht | [`nacht_rtw.h`](src/ArduinoMergan/nacht_rtw.h) | `rtwAblauf()`, `nachtAblauf()` |
+| 4d Fußgängerzyklus | [`fussgaenger.h`](src/ArduinoMergan/fussgaenger.h) | `fussgaengerAblauf()` |
+| 4e Grundzustand | [`kfz.h`](src/ArduinoMergan/kfz.h) | `grundzustandAblauf()` |
+| 5 Pfeile und Bus | [`pfeile.h`](src/ArduinoMergan/pfeile.h), [`bus.h`](src/ArduinoMergan/bus.h) | `pfeileBerechnen()`, `busAblauf()` |
+| 6 Sicher? | [`sicherheit.h`](src/ArduinoMergan/sicherheit.h) | `sollbildIstSicher()`, `failsafe()` |
+| 7 Ausgabe | [`ausgaben.h`](src/ArduinoMergan/ausgaben.h), [`anzeige.h`](src/ArduinoMergan/anzeige.h), [`akustik.h`](src/ArduinoMergan/akustik.h) | `ausgabenSchreiben()`, `anzeigeAktualisieren()`, `akustikAblauf()` |
 
-`ArduinoMergan.ino` bindet alle Dateien ein und ruft sie in `loop()` in dieser Reihenfolge auf. Ausnahme: `bahnAblauf()` läuft schon vor dem Supervisor, weil dieser den Bahnschritt abfragt. Wer welche Datei erklärt, tragt ihr im Kopf der Datei ein (`Erklärt von: TODO`).
+Alle Blöcke benutzen: [`config.h`](src/ArduinoMergan/config.h) (Pins und Zeiten), [`typen.h`](src/ArduinoMergan/typen.h) (Namen wie `NORD`), [`zustand.h`](src/ArduinoMergan/zustand.h) (gemeinsame Variablen, Sollbild).
 
-## 4. Stand und nächste Schritte
+## Ordner
 
-| | Meilenstein |
-|---|---|
-| ✅ | Planung und Grundgerüst (kompiliert) |
-| 🟡 | **M1** Aufbau in Velxio, LEDs ansteuern |
-| 🟡 | **M2** Grundzustand und Fußgängerzyklus |
-| 🟡 | **M3** LCD-Countdown · **M4** Blindenampel |
-| 🟡 | **M5** Abbiegepfeile und Sicherheitsprüfung (Konfliktmatrix noch ausfüllen) |
-| 🟡 | **M6** Nacht · **M7** RTW |
-| 🟡 | **M8** Busampel · **M9** Bahnübergang |
+```text
+ArduinoMergan/
+├── src/ArduinoMergan/     der Code, eine Datei je Block
+├── velxio/                Schaltung + Code zum Öffnen in Velxio (= Abgabe)
+└── docs/
+    ├── anforderungen.md   Was muss die Kreuzung können? Wie testen wir es?
+    ├── entscheidungen.md  Wie legen wir unklare Stellen aus?
+    ├── konfliktmatrix.md  Wann darf welcher Pfeil leuchten?
+    └── ki-protokoll.md    Wofür haben wir KI benutzt?
+```
 
-✅ fertig · 🟡 Code fertig, [Tests](docs/tests.md) durch das Team offen · ⬜ offen
+`A2.3` im Code ist eine Anforderung, `E5` eine Entscheidung. `CLAUDE.md` enthält Regeln für die KI, `.github/` kompiliert den Code bei jedem Push.
 
-## 5. Mitarbeiten
+## Starten
 
-1. Docker Desktop starten, dann `docker start velxio`, <http://localhost:3080> öffnen und das Board **Arduino Mega 2560** wählen.
-2. Mit **Open project** die Datei `velxio/ArduinoMergan.vlx` öffnen. Unter **Libraries** die Bibliothek **LiquidCrystal I2C** installieren. Das Velxio-Fenster sichtbar lassen, sonst läuft die Simulation viel zu langsam.
-3. Einen Meilenstein umsetzen, in Velxio testen ([Tests](docs/tests.md)) und committen, z. B. `M2: Grundzustand (A2.1)`. GitHub prüft bei jedem Push automatisch, ob der Code kompiliert.
-4. Am Ende jeder Sitzung das Projekt als `.vlx` exportieren und im Ordner `velxio/` ablegen.
+1. `docker start velxio`, dann <http://localhost:3080> öffnen.
+2. **Open project** → `velxio/ArduinoMergan.vlx`, unter **Libraries** „LiquidCrystal I2C“ installieren.
+3. **Run** drücken und das Fenster sichtbar lassen, sonst läuft die Zeit zu langsam.
 
-Wir nutzen KI als Werkzeug. Was von ihr kommt und was wir selbst entschieden haben, steht im [KI-Protokoll](docs/ki-protokoll.md) und im [Entscheidungslog](docs/entscheidungen.md). Regeln für KI-Assistenten: [CLAUDE.md](CLAUDE.md).
-
-## Mehr Details
-
-| Dokument | Inhalt |
-|---|---|
-| [Anforderungen](docs/anforderungen.md) | Checkliste aller Anforderungen mit IDs |
-| [Entscheidungen](docs/entscheidungen.md) | wie wir offene Punkte auslegen, offene Fragen an die Lehrkraft |
-| [Aufgabenstellung](docs/aufgabenstellung.md) | Originaltext mit Abbildungen und Zeittabellen |
-| [Architektur](docs/architektur.md) | Module, Techniken, Regeln für den Code |
-| [Zustände](docs/zustaende.md) | Zustandsdiagramme: Ampel, Modi, Bahnübergang, Bus |
-| [Zeitablauf](docs/zeitablauf.md) | Fußgängerzyklus (Variante A/B), Bahnübergang als Zeitstrahl |
-| [Konfliktmatrix](docs/konfliktmatrix.md) | Wann welcher Abbiegepfeil leuchten darf |
-| [Hardware](docs/hardware.md) | Bauteile und Pinbelegung |
-| [Tests](docs/tests.md) | Testprotokoll je Meilenstein |
+Code geändert? Dann auch die `.vlx` neu exportieren. **Abgabe:** 31.12.2026, 20:00 Uhr, als `2026-12-20_Projekt_Vorname-Nachname.vlx`.

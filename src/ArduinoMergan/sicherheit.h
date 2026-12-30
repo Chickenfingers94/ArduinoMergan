@@ -1,5 +1,6 @@
 // =============================================================
 // sicherheit.h – letzte Prüfung vor dem Schalten (Safety Interlock)
+// Block 6 im Diagramm (README.md)
 // Meilenstein: M5, M8, M9                Erklärt von: TODO
 //
 // Was:   Prüft das fertige Sollbild auf gefährliche Kombinationen.

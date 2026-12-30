@@ -1,5 +1,6 @@
 // =============================================================
 // anzeige.h – LCD 16x2 mit Countdown für Fußgänger
+// Block 7 im Diagramm (README.md)
 // Meilenstein: M3                        Erklärt von: TODO
 //
 // Was:   Zeile 1 = Überwege N/S, Zeile 2 = Überwege W/O.

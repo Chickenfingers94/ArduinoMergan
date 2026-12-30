@@ -1,5 +1,6 @@
 // =============================================================
 // supervisor.h – entscheidet, welcher Modus gerade gilt
+// Block 3 im Diagramm (README.md)
 // Meilenstein: M2, erweitert in M6, M7, M9   Erklärt von: TODO
 //
 // Was:   modusBestimmen() wählt den Modus nach Priorität.

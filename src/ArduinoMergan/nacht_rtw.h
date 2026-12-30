@@ -1,5 +1,6 @@
 // =============================================================
 // nacht_rtw.h – Nachtschaltung und Rettungswagen
+// Block 4b und 4c im Diagramm (README.md)
 // Meilenstein: M6 (Nacht), M7 (RTW)       Erklärt von: TODO
 //
 // Was:   Die beiden Sonderbetriebsarten der Kreuzung.

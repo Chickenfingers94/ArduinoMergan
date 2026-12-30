@@ -1,5 +1,6 @@
 // =============================================================
 // akustik.h – Blindenampel (Buzzer)
+// Block 7 im Diagramm (README.md)
 // Meilenstein: M4                        Erklärt von: TODO
 //
 // Was:   Fußgänger Rot  -> langsames Tacken (1 Ton pro Sekunde)
