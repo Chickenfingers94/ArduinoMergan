@@ -1,6 +1,6 @@
 # Konfliktmatrix für die Abbiegepfeile
 
-> **Status: von uns auszufüllen.** Die KI hat nur die Struktur und ein Beispiel vorbereitet. Die Matrix ist Teil der geforderten Eigenleistung (A3.5).
+> Entwurf der KI vom 30.12.2026, vom Team noch zu prüfen (A3.5).
 
 ## Verkehrsströme
 
@@ -43,30 +43,33 @@ Und: Der Pfeil erlischt **mindestens 3 s**, bevor einer dieser Ströme Grün bek
 
 → N-R darf nur leuchten, wenn O-G, S-L, F-N und F-W Rot sind.
 
-> Korrektur vom 29.12.: F-N fehlte im ersten Beispiel der KI. Bitte bei jedem Pfeil beide Überwege prüfen.
-
 ## Matrix
 
 `X` = Konflikt, leer = kein Konflikt. Zeilen sind die 8 Pfeile.
 
 | Pfeil | N-G | N-R | N-L | O-G | O-R | O-L | S-G | S-R | S-L | W-G | W-R | W-L | F-N | F-O | F-S | F-W |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **N-R** | – | – | – | X | | | | | X | | | | X | | | X |
-| **N-L** | – | – | – | | | | | | | | | | | | | |
-| **O-R** | | | | – | – | – | | | | | | | | | | |
-| **O-L** | | | | – | – | – | | | | | | | | | | |
-| **S-R** | | | | | | | – | – | – | | | | | | | |
-| **S-L** | | | | | | | – | – | – | | | | | | | |
-| **W-R** | | | | | | | | | | – | – | – | | | | |
-| **W-L** | | | | | | | | | | – | – | – | | | | |
+| **N-R** | – | – | – | X |  |  |  |  | X |  |  |  | X |  |  | X |
+| **N-L** | – | – | – | X |  | X | X | X |  | X |  | X | X | X |  |  |
+| **O-R** |  |  |  | – | – | – | X |  |  |  |  | X | X | X |  |  |
+| **O-L** | X |  | X | – | – | – | X |  | X | X | X |  |  | X | X |  |
+| **S-R** |  |  | X |  |  |  | – | – | – | X |  |  |  | X | X |  |
+| **S-L** | X | X |  | X |  | X | – | – | – | X |  | X |  |  | X | X |
+| **W-R** | X |  |  |  |  | X |  |  |  | – | – | – |  |  | X | X |
+| **W-L** | X |  | X | X | X |  | X |  | X | – | – | – | X |  |  | X |
 
-## Auswertung (nach dem Ausfüllen)
+Die Busspur zählt wie W-G, denn der Bus fährt auch geradeaus nach Ost.
 
-Für jeden Zustand eintragen, welche Pfeile leuchten dürfen:
+## Auswertung
+
+Jeder Pfeil führt über den Überweg Nord oder Süd (Spalten F-N und F-S). Solange die Grün haben, darf also kein Pfeil leuchten.
 
 | Phase | Erlaubte Pfeile | Begründung |
 |---|---|---|
-| Grundzustand | | |
-| Fußgängerzyklus: W-O Rot, Fußgänger W/O Grün | | |
-| Bahnübergang Schritte 2–7 | | Pfeile in Richtung Süd (W-R, O-L) immer aus (B2.5) |
+| Grundzustand | keine | F-N und F-S sind Grün |
+| Fußgängerzyklus | keine | F-N und F-S bleiben Grün (E8) |
+| Bahn kommt, Süd hat Grün | **S-R, S-L** | alle anderen Ströme und alle Fußgänger sind Rot |
+| Bahn kommt, übrige Pfeile | keine | N-R, N-L, O-R, W-L stören Süd; O-L und W-R führen über die Gleise (B2.5) |
 | Nacht, RTW | keine | A4.4, A5.4 |
+
+A3.4: Die Pfeile gehen aus, sobald Süd Gelb bekommt. Der erste andere Strom fährt frühestens 3 s später (Bus), West-Ost erst nach 4 s.

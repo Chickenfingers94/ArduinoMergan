@@ -1,8 +1,7 @@
 // Block 4d: Fußgängerzyklus
-// Wie ein Rezept: Die Tabelle wird Zeile für Zeile abgearbeitet.
-// Nord und Süd bleiben dabei die ganze Zeit Rot (E8).
+// Wie ein Kochrezept: Wir gehen die Tabelle Zeile für Zeile durch.
+// Die Autos aus Nord und Süd bleiben dabei die ganze Zeit Rot (E8).
 // Anforderungen: A2.2, A2.5, A2.6, A2.9, A2.10, B1.4
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -17,14 +16,14 @@ struct Schritt {
 
 // Das Rezept
 const Schritt FUSS_ABLAUF[] = {
-  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   FUSS_ROT },    // 0: kurz warten
+  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   FUSS_ROT },    // 0: kurz Geduld
   { ZEIT_GELB,                 KFZ_GELB,    FUSS_ROT },    // 1: Autos bremsen
-  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     FUSS_ROT },    // 2: alle stehen
-  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     FUSS_GRUEN },  // 3: Fußgänger gehen
-  { ZEIT_ROTGELB,              KFZ_ROTGELB, FUSS_ROT },    // 4: Autos machen sich bereit
-  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   FUSS_ROT },    // 5: Autos fahren
+  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     FUSS_ROT },    // 2: alle Autos stehen
+  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     FUSS_GRUEN },  // 3: Fußgänger, los gehts
+  { ZEIT_ROTGELB,              KFZ_ROTGELB, FUSS_ROT },    // 4: Motoren an
+  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   FUSS_ROT },    // 5: Autos ballern los
 };
-// Zählt die Zeilen von selbst.
+// Zählt die Zeilen selbst, wir sind faul.
 const byte FUSS_ANZAHL_SCHRITTE = sizeof(FUSS_ABLAUF) / sizeof(FUSS_ABLAUF[0]);
 
 // Wie lange dauert es noch bis zu diesem Schritt?
@@ -48,7 +47,7 @@ bool keinBusUnterwegs() {
 
 // Welche Zeit steht auf dem Display?
 void countdownBerechnen() {
-  countdownNS = -1;  // Nord und Süd haben immer Grün, also keine Zeit
+  countdownNS = -1;  // Fußgänger N/S haben hier immer Grün
   if (schritt < 3) {
     countdownWO = aufSekunden(restBis(3));  // so lange noch bis Grün
   } else if (schritt == 3) {

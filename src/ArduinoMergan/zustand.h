@@ -1,4 +1,4 @@
-// Das Gedächtnis des Programms. Alle Dateien benutzen diese Variablen.
+// Das Gedächtnis vom Programm. Alle Dateien schauen hier rein.
 // Das Sollbild ist unser Wunschzettel: Es sagt, was die Ampeln zeigen sollen.
 // Erst Block 7 macht daraus echtes Licht.
 #pragma once
@@ -43,7 +43,7 @@ int countdownNS = -1;
 int countdownWO = -1;
 
 // Unsere Stoppuhr: Ist die Zeit schon um?
-// So warten wir, ohne das Programm anzuhalten.
+// Mit delay() würde alles einfrieren und keiner merkt den Taster. Also so.
 bool zeitUm(unsigned long start, unsigned long dauer) {
   return millis() - start >= dauer;
 }
@@ -57,6 +57,6 @@ unsigned long restZeit(unsigned long start, unsigned long dauer) {
 
 // Macht aus Millisekunden ganze Sekunden, immer aufgerundet.
 int aufSekunden(unsigned long rest) {
-  if (rest == 0) return 1;  // auf dem Display soll nie 0 stehen
+  if (rest == 0) return 1;  // "in 0s" sieht doof aus
   return (rest + 999) / 1000;
 }

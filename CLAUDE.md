@@ -7,17 +7,17 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 
 - `README.md` – Diagramm mit Blocknummern, Zuordnung Block → Datei → Funktion, Ordnerstruktur
 - `docs/anforderungen.md` – Anforderungen mit IDs (A1.1 … B2.7) und Testtabelle
-- `docs/entscheidungen.md` – Auslegungen E1–E21 mit Name und Datum
-- `src/ArduinoMergan/` – Code; M1 bis M9 sind umgesetzt und werden jetzt mit dem Team getestet und angepasst
+- `docs/entscheidungen.md` – Auslegungen E1–E22 mit Name und Datum
+- `src/ArduinoMergan/` – Code; alle Blöcke sind umgesetzt und werden jetzt mit dem Team getestet und angepasst
 - `velxio/ArduinoMergan.vlx` – Schaltung und Code; der Code darin muss gleich `src/` sein
 
 **Minimal halten:** keine neuen Doku-Dateien, nichts doppelt beschreiben. Ändert sich ein Block, dann Diagramm, Tabelle und Dateikopf zusammen ändern.
 
 ## So arbeitest du in diesem Repo
 
-1. **Nicht vorgreifen.** Arbeite nur am Meilenstein, um den es geht. `Erklärt von: TODO` und leere Testergebnisse füllt nur das Team aus.
+1. **Nicht vorgreifen.** Arbeite nur an dem Block, um den es geht. Testergebnisse immer mit Datum und Name eintragen; was die KI getestet hat, heißt auch so.
 2. **Das Team schreibt den Code.** Erkläre, gib Hinweise, prüfe und finde Fehler. Schreibe Funktionsinhalte nur, wenn ausdrücklich darum gebeten wird, und dann so, dass jeder Block einzeln erklärbar ist.
-3. **Die Konfliktmatrix nicht ausfüllen** (`docs/konfliktmatrix.md`). Sie ist Eigenleistung; du darfst sie nur prüfen.
+3. **Konfliktmatrix** (`docs/konfliktmatrix.md`): Der Entwurf ist von der KI (Lennart, 30.12.). Das Team prüft ihn.
 4. **Nichts selbst entscheiden.** Bei offenen Punkten Optionen nennen und eine empfehlen. Das Team entscheidet. Danach in `docs/entscheidungen.md` eintragen. Neue offene Punkte nicht stillschweigend annehmen.
 5. **Deutsch und einfach.** Kommentare, Doku und Antworten auf Deutsch, in kurzen Sätzen.
 
@@ -29,11 +29,11 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 - **alle Pins und Zeiten nur in `config.h`**
 - Module tauschen Daten nur über `zustand.h` aus und schreiben ins **Sollbild**; LEDs schaltet nur `ausgaben.h`, nach der Prüfung in `sicherheit.h`
 - ein Modul darf nur Funktionen aus vorher eingebundenen `.h`-Dateien aufrufen (Reihenfolge in `ArduinoMergan.ino`)
-- Kommentare kurz und in einfachen Worten („erklär es einem Kind“), keine Trennlinien aus `=` oder `-`
-- jede Block-Datei beginnt mit: Block, ein bis drei Sätze, Anforderungen, `Erklärt von`; Entscheidungs-IDs nur, wo sie helfen (`E5`)
+- Kommentare kurz, einfach und locker, ab und zu darf ein „lol“ rein, keine Trennlinien aus `=` oder `-`
+- jede Block-Datei beginnt mit: Block, ein bis drei Sätze, Anforderungen; Entscheidungs-IDs nur, wo sie helfen (`E5`)
 
 ## Prüfen und committen
 
 - Kompilieren: Die GitHub Action `.github/workflows/kompilieren.yml` prüft jeden Push (`arduino:avr:mega` mit der Bibliothek *LiquidCrystal I2C*). Lokal gibt es keinen Compiler, nur `arduino-cli` im Docker-Container `velxio`.
-- Verhalten testet das Team in Velxio und trägt es in `docs/anforderungen.md` ein. Erst dann wird die Anforderung abgehakt.
-- Commit-Nachrichten: `M2: Grundzustand (A2.1)`. Commit und Push nur, wenn das Team es will.
+- Verhalten in Velxio testen und das Ergebnis mit Datum und Name in `docs/anforderungen.md` eintragen. Erst dann abhaken.
+- Commit-Nachrichten: `Block 4e: Grundzustand (A2.1)`. Commit und Push nur, wenn das Team es will.

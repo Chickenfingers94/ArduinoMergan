@@ -1,7 +1,6 @@
 // Block 7: Buzzer für blinde Menschen
-// Langsames Ticken heißt warten, schnelles Ticken heißt gehen.
+// Langsames Ticken: warten. Schnelles Ticken: rüber da.
 // Anforderungen: A2.12 bis A2.15
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -9,7 +8,7 @@
 // Lässt einen Buzzer passend zur Ampel ticken.
 void buzzerTakten(byte pin, FussSignal signal) {
   if (signal == FUSS_AUS) {
-    digitalWrite(pin, LOW);  // nachts leise
+    digitalWrite(pin, LOW);  // nachts Ruhe, die Nachbarn schlafen
     return;
   }
 

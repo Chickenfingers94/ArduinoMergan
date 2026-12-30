@@ -1,8 +1,7 @@
 // Block 2: Bahnübergang (und 4a: Kreuzung räumen)
-// Jede Minute kommt eine Bahn, auch bei Nacht. Nichts hält sie auf.
+// Jede Minute kommt eine Bahn, auch bei Nacht. Der ist alles andere egal.
 // Der Ablauf hat 7 Schritte und steht in Tabelle 3.
 // Anforderungen: B2.1 bis B2.7
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -47,7 +46,7 @@ bool suedarmGesperrt() {
   return bahnSchritt >= 2;
 }
 
-// 4a: Nur Süd bekommt Grün. So steht kein Auto auf den Gleisen.
+// 4a: Nur Süd bekommt Grün und haut ab. Auf den Gleisen parken wäre eher ungünstig.
 void bahnRaeumungAblauf() {
   fussgaengerRotSetzen();
   umschaltenAuf(false, false, true, false);

@@ -1,7 +1,6 @@
 // Eigene Wörter für den Code.
-// KFZ_ROT versteht man leichter als die Zahl 1.
+// KFZ_ROT checkt jeder. Bei "1" weiß morgen keiner mehr, was das war.
 #pragma once
-#include <Arduino.h>
 
 // Woher kommen die Autos?
 enum Richtung { NORD, OST, SUED, WEST, KEINE_RICHTUNG };

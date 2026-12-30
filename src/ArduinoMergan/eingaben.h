@@ -1,13 +1,12 @@
 // Block 1: Taster merken
 // Wie ein Notizzettel: Wir schreiben auf, wer gedrückt hat.
-// Was dann passiert, entscheidet später der Supervisor.
+// Was dann passiert, ist nicht unser Problem. Das macht der Supervisor.
 // Anforderungen: A2.3, A4.1, A5.1, A6.1, B1.2
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
 
-// Wurde der Taster gerade neu gedrückt? Festhalten zählt nur einmal.
+// Wurde der Taster gerade neu gedrückt? Dauerdrücken bringt nichts, lol.
 // HIGH heißt losgelassen, LOW heißt gedrückt.
 // Das & heißt: Die Funktion darf "vorher" selbst ändern.
 bool neuGedrueckt(byte pin, bool &vorher) {
@@ -26,14 +25,14 @@ bool vorherBus         = HIGH;
 unsigned long letzteAbfrage = 0;
 
 void eingabenLesen() {
-  // Ein Taster wackelt kurz beim Drücken. Darum schauen wir nur alle 20 ms.
+  // Taster zappeln beim Drücken kurz rum (Prellen). Darum schauen wir nur alle 20 ms.
   if (!zeitUm(letzteAbfrage, ZEIT_ENTPRELLEN)) return;
   letzteAbfrage = millis();
 
   // Gelb: Fußgänger wollen rüber. Bei Nacht gehen die Ampeln wieder an.
   if (neuGedrueckt(PIN_TASTER_ANFORDERUNG, vorherAnforderung)) {
     nachtAktiv = false;
-    // Sind die Fußgänger schon dran, müssen wir nichts merken.
+    // Sind sie eh schon dran, müssen wir nichts merken.
     bool wirdSchonBedient = (modus == MODUS_FUSSGAENGER && schritt <= 3);
     if (!wirdSchonBedient) {
       anforderungGemerkt = true;

@@ -1,8 +1,7 @@
 // Block 5: Busampel
 // Der Bus meldet sich an und darf dann 5 s fahren.
-// Muss er vor Rot warten, darf er 3 s vor den Autos los.
+// Steht er an Rot, darf er 3 s vor den Autos los. VIP halt.
 // Anforderungen: B1.1 bis B1.6
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -32,7 +31,7 @@ void busAblauf() {
     busSignal = WEISS_AUS;
     return;
   }
-  // Rettungswagen: Der Bus wartet.
+  // Rettungswagen: Da wartet sogar der Bus.
   if (modus == MODUS_RTW) {
     busSignal = WEISS_HALT;
     return;

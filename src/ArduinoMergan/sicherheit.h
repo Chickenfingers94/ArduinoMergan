@@ -1,8 +1,7 @@
 // Block 6: Sicher?
-// Der Aufpasser. Er schaut auf den Wunschzettel, bevor eine Lampe angeht.
-// Ist etwas gefährlich, wird alles Rot.
+// Der Türsteher. Er checkt den Wunschzettel, bevor eine Lampe angeht.
+// Gefällt ihm was nicht, wird alles Rot.
 // Anforderungen: A3.3, B2.3, B2.5
-// Erklärt von: TODO
 #pragma once
 #include "zustand.h"
 #include "bahn.h"
@@ -57,7 +56,7 @@ bool sollbildIstSicher() {
   return kfzSicher() && pfeileSicher() && bahnSicher();
 }
 
-// Notbremse: Alle stehen.
+// Notbremse: Keiner bewegt sich!
 void failsafe() {
   for (byte r = 0; r < 4; r++) {
     kfz[r] = KFZ_ROT;

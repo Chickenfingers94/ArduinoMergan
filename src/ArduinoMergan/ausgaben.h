@@ -1,7 +1,6 @@
 // Block 7: Ausgabe
 // Nur diese Datei schaltet LEDs. Sie macht aus dem Wunschzettel echtes Licht.
 // Anforderungen: A1.3
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -32,7 +31,7 @@ void pinsEinrichten() {
   tasterEinrichten();
 }
 
-// Schaltet eine Autoampel. Bei Rot-Gelb leuchten zwei Lampen.
+// Schaltet eine Autoampel. Bei Rot-Gelb leuchten zwei Lampen, crazy.
 void kfzAmpelSchreiben(byte richtung) {
   KfzSignal signal = kfz[richtung];
 

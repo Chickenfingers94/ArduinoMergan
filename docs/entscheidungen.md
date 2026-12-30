@@ -23,7 +23,8 @@ Was die Aufgabe offen lässt, legen wir hier fest. Im Code steht die Nummer, z. 
 | E15 | Ein Anforderungstaster für alle Überwege | die Aufgabe nennt nur einen | ✅ KI für Lennart, 30.12. |
 | E16 | Gelber Taster beendet die Nacht und startet den Zyklus, schwarzer Taster beendet sie nur | A4.1, A4.3, A6.1 | ✅ KI für Lennart, 30.12. |
 | E17 | Eine Busanmeldung bleibt gemerkt; wird die Fahrt abgebrochen, bekommt der Bus neue 5 s | wie bei den Fußgängern | ✅ KI für Lennart, 30.12. |
-| E18 | Mehrere LEDs an einem Pin | geht in Velxio; an echter Hardware wäre es zu viel Strom | ✅ KI für Lennart, 30.12. |
+| E18 | Mehrere LEDs an einem Pin | spart Pins; 560-Ω-Widerstände halten den Strom unter 20 mA je Pin | ✅ KI für Lennart, 30.12. |
 | E19 | Ein Umschalten für alle: 2 s Gelb, 1 s Rot, 1 s Rot-Gelb, Grün | 4 s wie in Tabelle 3, nur einmal zu erklären | ✅ KI für Lennart, 30.12. |
 | E20 | Der Bus fährt 3 s vor West. Fußgänger warten, bis er fertig ist; läuft ihr Zyklus schon, wartet der Bus. | B1.4 | ✅ KI für Lennart, 30.12. |
-| E21 | Pfeile leuchten nur für Süd, solange die Bahn kommt | sonst sind die Überwege N/S Grün (Folge von E8); die [Konfliktmatrix](konfliktmatrix.md) muss es noch bestätigen | ✅ KI für Lennart, 30.12. |
+| E21 | Pfeile leuchten nur für Süd, solange die Bahn kommt | sonst sind die Überwege N/S Grün (Folge von E8); siehe [Konfliktmatrix](konfliktmatrix.md) | ✅ KI für Lennart, 30.12. |
+| E22 | Kommt die Bahn vor dem Fußgängerzyklus, zeigt das LCD so lange keine Zeit | die Zeit steht erst fest, wenn die Bahn durch ist, wie bei Nacht und RTW | ✅ KI für Lennart, 30.12. |

@@ -1,8 +1,7 @@
 // Block 7: Display
-// Zeigt den Fußgängern, wie lange es noch dauert.
+// Sagt den Fußgängern, wie lange sie noch rumstehen.
 // Zeile 1 ist für Nord und Süd, Zeile 2 für West und Ost.
 // Anforderungen: A2.8 bis A2.11
-// Erklärt von: TODO
 #pragma once
 #include <LiquidCrystal_I2C.h>
 #include "config.h"
@@ -29,7 +28,7 @@ void zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {
     lcd.print(sekunden);
     lcd.print("s");
   }
-  lcd.print("            ");  // alte Reste wegwischen
+  lcd.print("            ");  // alte Reste wegputzen
 }
 
 // Das steht gerade auf dem Display. -2 heißt: noch nichts.
@@ -39,7 +38,7 @@ FussSignal signalNS = FUSS_AUS;
 FussSignal signalWO = FUSS_AUS;
 
 void anzeigeAktualisieren() {
-  // Nur neu schreiben, wenn sich etwas ändert. Sonst flackert es.
+  // Nur neu schreiben, wenn sich etwas ändert. Sonst flackert es wie blöd.
   if (countdownNS != angezeigtNS || fussNS != signalNS) {
     zeileSchreiben(0, fussNS, countdownNS);
     angezeigtNS = countdownNS;

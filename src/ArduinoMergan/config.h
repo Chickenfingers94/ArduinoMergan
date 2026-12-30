@@ -1,5 +1,5 @@
-// Alle Pins und Zeiten stehen hier.
-// Andere Zeit oder anderer Pin? Nur hier ändern.
+// Alle Pins und Zeiten auf einem Haufen.
+// Willst du was ändern? Dann nur hier, der Rest zieht mit.
 #pragma once
 #include <Arduino.h>
 
@@ -55,7 +55,7 @@ const byte LCD_ADRESSE = 0x27;
 // Autos (Tabelle 1)
 const unsigned long ZEIT_SICHERHEITSZONE = 1000;  // kurz alles Rot
 const unsigned long ZEIT_ROTGELB         = 1000;
-const unsigned long ZEIT_KFZ_GRUEN_MIN   = 5000;  // so lange mindestens Grün
+const unsigned long ZEIT_KFZ_GRUEN_MIN   = 5000;  // so lange mindestens Grün, sonst hupen alle
 const unsigned long ZEIT_GELB            = 2000;
 
 // Fußgänger (Tabelle 2)
@@ -91,6 +91,6 @@ const unsigned long ZEIT_BUS_VORLAUF  = 3000;  // so viel früher als die Autos
 const unsigned long ZEIT_BUS_FREI     = 5000;
 const unsigned long ZEIT_BUS_ERWARTEN = 2000;
 
-// Bahn: kommt jede Minute. Darunter die Dauer der Schritte 1 bis 7 (Tabelle 3).
+// Bahn: kommt jede Minute (pünktlich, lol). Darunter die Dauer der Schritte 1 bis 7 (Tabelle 3).
 const unsigned long ZEIT_BAHN_TAKT = 60000;
 const unsigned long ZEIT_BAHN_SCHRITT[7] = {4000, 6000, 3000, 2000, 8000, 2000, 2000};

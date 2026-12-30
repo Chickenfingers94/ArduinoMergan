@@ -1,5 +1,5 @@
 // ArduinoMergan: Ampelsteuerung einer Kreuzung (LF7, ITS25-1)
-// Hier startet alles. loop() läuft immer wieder von oben nach unten.
+// Hier geht alles los. loop() rennt immer wieder von oben nach unten durch.
 // Die Nummern passen zum Diagramm in der README.
 
 // Die Reihenfolge ist wichtig: Eine Datei kennt nur die Dateien über ihr.
@@ -21,12 +21,11 @@
 
 // Läuft einmal beim Einschalten.
 void setup() {
-  Serial.begin(9600);
   pinsEinrichten();
   anzeigeStarten();
 }
 
-// Läuft danach tausende Male pro Sekunde.
+// Läuft danach in Dauerschleife, richtig oft pro Sekunde. Pause gibt es nicht, lol.
 void loop() {
   eingabenLesen();    // 1 Welcher Taster wurde gedrückt?
   bahnAblauf();       // 2 Kommt die Bahn?
@@ -35,8 +34,8 @@ void loop() {
   pfeileBerechnen();  // 5 Welche Pfeile sollen leuchten?
   busAblauf();        // 5 Darf der Bus fahren?
 
-  if (!sollbildIstSicher()) {  // 6 Ist das gefährlich?
-    failsafe();                // Dann lieber alles Rot.
+  if (!sollbildIstSicher()) {  // 6 Baut gleich jemand einen Unfall?
+    failsafe();                // Dann lieber alles Rot, sicher ist sicher.
   }
 
   ausgabenSchreiben();     // 7 Jetzt erst gehen die LEDs an

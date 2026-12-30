@@ -1,8 +1,7 @@
 // Block 4e: Grundzustand (und das Umschalten für alle)
-// Normalerweise haben West und Ost Grün, Nord und Süd warten (E1).
-// Eine Ampel springt nie direkt von Grün auf Rot. Dazwischen kommt Gelb.
+// Wenn nichts los ist, haben West und Ost Grün. Nord und Süd haben Pech (E1).
+// Nie direkt von Grün auf Rot, sonst gibt es Vollbremsungen. Dazwischen kommt Gelb.
 // Anforderungen: A2.1, A2.4, A6.2, B1.4
-// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -40,7 +39,8 @@ KfzSignal umschaltBild(KfzSignal jetzt, bool sollGruen, unsigned long zeit) {
   if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;  // hat schon Grün und behält es
 
   if (zeit < ZEIT_GELB) {
-    if (jetzt == KFZ_ROT || jetzt == KFZ_ROTGELB) return KFZ_ROT;  // wer steht, bleibt stehen
+    // wer steht, bleibt halt stehen
+    if (jetzt == KFZ_ROT || jetzt == KFZ_ROTGELB) return KFZ_ROT;
     return KFZ_GELB;
   }
   if (!sollGruen) return KFZ_ROT;

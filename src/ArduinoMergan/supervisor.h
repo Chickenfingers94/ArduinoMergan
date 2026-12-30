@@ -1,9 +1,8 @@
 // Block 3: Supervisor
-// Der Chef der Kreuzung. Er fragt immer: Was ist gerade am wichtigsten?
+// Der Chef hier. Er fragt die ganze Zeit: Was ist gerade am wichtigsten?
 // Bahn vor Rettungswagen vor Nacht vor Fußgängern (E4).
-// Er schaltet selbst keine Lampen.
+// Lampen schaltet er nicht selbst, er ist ja der Chef.
 // Anforderungen: A4.3, A5.3, A6.1, A6.2, B2.7
-// Erklärt von: TODO
 #pragma once
 #include "zustand.h"
 #include "kfz.h"
@@ -13,13 +12,13 @@
 
 // Fängt etwas Neues an und startet die Stoppuhr neu.
 void modusWechseln(Modus neuerModus) {
-  if (neuerModus == modus) return;  // läuft schon, nichts tun
+  if (neuerModus == modus) return;  // läuft schon, chillen
 
-  // Fußgänger waren noch nicht fertig? Dann später nochmal (E11).
+  // Fußgänger mittendrin abgewürgt? Sorry, dann später nochmal (E11).
   if (modus == MODUS_FUSSGAENGER && schritt <= 3) {
     anforderungGemerkt = true;
   }
-  // Der Bus auch nicht? Dann später nochmal (E17).
+  // Bus abgewürgt? Kommt auch später nochmal dran (E17).
   if (busSignal == WEISS_FREI && neuerModus != MODUS_GRUND) {
     busAngemeldet = true;
   }
@@ -49,7 +48,7 @@ unsigned long wartezeitBisZyklus() {
 }
 
 // Zeigt die Wartezeit schon an, bevor der Ablauf startet (A2.9).
-// Wissen wir die Zeit noch nicht, bleibt das Display leer.
+// Funkt die Bahn dazwischen, bleibt das Display leer (E22).
 void countdownImGrundzustand() {
   if (!anforderungGemerkt) return;
   unsigned long warten = wartezeitBisZyklus();
@@ -73,7 +72,7 @@ bool fussgaengerDarfStarten() {
       && passtVorDieBahn(ZEIT_BIS_FUSS_ENDE);
 }
 
-// Von oben nach unten: Das Erste, was passt, gewinnt.
+// Von oben nach unten: Wer zuerst passt, gewinnt.
 void modusBestimmen() {
   // Noch nicht Grün? Dann fängt die Zeit wieder bei 0 an.
   if (kfz[WEST] != KFZ_GRUEN || kfz[OST] != KFZ_GRUEN) {
