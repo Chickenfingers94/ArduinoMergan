@@ -1,49 +1,45 @@
-// =============================================================
-// ArduinoMergan – Ampelsteuerung einer Straßenkreuzung
-// LF7, ITS25-1 · Arduino Mega 2560 · Simulator Velxio
-//
-// Aufbau: Jedes Modul steht in einer eigenen .h-Datei und wird hier
-// eingebunden. Die Module tauschen Daten nur über zustand.h aus.
-// Diagramm und Blocknummern: README.md
-// =============================================================
+// ArduinoMergan: Ampelsteuerung einer Kreuzung (LF7, ITS25-1)
+// Hier startet alles. loop() läuft immer wieder von oben nach unten.
+// Die Nummern passen zum Diagramm in der README.
 
-#include "config.h"       // Pins und Zeiten
-#include "typen.h"        // eigene Datentypen
-#include "zustand.h"      // gemeinsame Variablen + Sollbild
-#include "ausgaben.h"     // Sollbild -> LEDs
-#include "eingaben.h"     // Taster -> Merk-Variablen
-#include "kfz.h"          // Kfz-Ampeln, Grundzustand
-#include "fussgaenger.h"  // Fußgängerzyklus
-#include "nacht_rtw.h"    // Nacht und RTW
-#include "bahn.h"         // Bahnübergang (B2)
-#include "supervisor.h"   // Modus nach Priorität
-#include "pfeile.h"       // Abbiegepfeile
-#include "bus.h"          // Busampel (B1)
-#include "sicherheit.h"   // Prüfung + Failsafe
-#include "anzeige.h"      // LCD
-#include "akustik.h"      // Buzzer
+// Die Reihenfolge ist wichtig: Eine Datei kennt nur die Dateien über ihr.
+#include "config.h"
+#include "typen.h"
+#include "zustand.h"
+#include "ausgaben.h"
+#include "eingaben.h"
+#include "kfz.h"
+#include "fussgaenger.h"
+#include "nacht_rtw.h"
+#include "bahn.h"
+#include "supervisor.h"
+#include "pfeile.h"
+#include "bus.h"
+#include "sicherheit.h"
+#include "anzeige.h"
+#include "akustik.h"
 
+// Läuft einmal beim Einschalten.
 void setup() {
   Serial.begin(9600);
   pinsEinrichten();
   anzeigeStarten();
-  // Der Grundzustand ist schon in zustand.h eingestellt.
 }
 
+// Läuft danach tausende Male pro Sekunde.
 void loop() {
-  // Die Nummern sind die Blöcke im Diagramm (README.md).
-  eingabenLesen();              // 1 Taster merken
-  bahnAblauf();                 // 2 Bahnübergang läuft immer
-  modusBestimmen();             // 3 Supervisor: Was ist am wichtigsten?
-  modusAusfuehren();            // 4 Ablauf des Modus -> Sollbild
-  pfeileBerechnen();            // 5 Abbiegepfeile
-  busAblauf();                  // 5 Busampel
+  eingabenLesen();    // 1 Welcher Taster wurde gedrückt?
+  bahnAblauf();       // 2 Kommt die Bahn?
+  modusBestimmen();   // 3 Was ist gerade am wichtigsten?
+  modusAusfuehren();  // 4 Was sollen die Ampeln zeigen?
+  pfeileBerechnen();  // 5 Welche Pfeile sollen leuchten?
+  busAblauf();        // 5 Darf der Bus fahren?
 
-  if (!sollbildIstSicher()) {   // 6 Sicher?
-    failsafe();
+  if (!sollbildIstSicher()) {  // 6 Ist das gefährlich?
+    failsafe();                // Dann lieber alles Rot.
   }
 
-  ausgabenSchreiben();          // 7 Sollbild -> LEDs
-  anzeigeAktualisieren();       // 7 LCD
-  akustikAblauf();              // 7 Buzzer
+  ausgabenSchreiben();     // 7 Jetzt erst gehen die LEDs an
+  anzeigeAktualisieren();  // 7 Display
+  akustikAblauf();         // 7 Buzzer
 }

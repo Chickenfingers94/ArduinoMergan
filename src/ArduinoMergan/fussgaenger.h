@@ -1,41 +1,33 @@
-// =============================================================
-// fussgaenger.h – Fußgängerzyklus als Phasentabelle
-// Block 4d im Diagramm (README.md)
-// Meilenstein: M2 (Ablauf), M3 (Countdown)   Erklärt von: TODO
-//
-// Was:   Nach einer Anforderung wird diese Tabelle Zeile für Zeile
-//        abgearbeitet. Jede Zeile = ein Schritt mit fester Dauer.
-// Warum: Eine Zeitänderung ist eine Zahl, und man sieht
-//        auf einen Blick, was in jedem Schritt leuchtet.
+// Block 4d: Fußgängerzyklus
+// Wie ein Rezept: Die Tabelle wird Zeile für Zeile abgearbeitet.
+// Nord und Süd bleiben dabei die ganze Zeit Rot (E8).
 // Anforderungen: A2.2, A2.5, A2.6, A2.9, A2.10, B1.4
-// Entscheidung: E8 – Variante A, nur West-Ost wird unterbrochen
-// =============================================================
+// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
 #include "kfz.h"
 
-// Ein Schritt im Fußgängerzyklus
+// So sieht eine Zeile im Rezept aus.
 struct Schritt {
-  unsigned long dauer;   // ms
-  KfzSignal westOst;     // Ampeln West und Ost
-  FussSignal wo;         // Fußgänger über West und Ost
+  unsigned long dauer;  // wie lange?
+  KfzSignal westOst;    // Autos aus West und Ost
+  FussSignal wo;        // Fußgänger, die über diese Straße gehen
 };
 
-// Ablauf nach Variante A (E8). Nord-Süd und die Überwege N/S ändern sich
-// dabei nicht, deshalb stehen sie nicht in der Tabelle.
+// Das Rezept
 const Schritt FUSS_ABLAUF[] = {
-  // dauer                     westOst      wo
-  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   FUSS_ROT },     // 0: warten (E5)
-  { ZEIT_GELB,                 KFZ_GELB,    FUSS_ROT },     // 1
-  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     FUSS_ROT },     // 2
-  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     FUSS_GRUEN },   // 3: Fußgänger gehen
-  { ZEIT_ROTGELB,              KFZ_ROTGELB, FUSS_ROT },     // 4
-  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   FUSS_ROT },     // 5: Mindestzeit
+  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   FUSS_ROT },    // 0: kurz warten
+  { ZEIT_GELB,                 KFZ_GELB,    FUSS_ROT },    // 1: Autos bremsen
+  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     FUSS_ROT },    // 2: alle stehen
+  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     FUSS_GRUEN },  // 3: Fußgänger gehen
+  { ZEIT_ROTGELB,              KFZ_ROTGELB, FUSS_ROT },    // 4: Autos machen sich bereit
+  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   FUSS_ROT },    // 5: Autos fahren
 };
+// Zählt die Zeilen von selbst.
 const byte FUSS_ANZAHL_SCHRITTE = sizeof(FUSS_ABLAUF) / sizeof(FUSS_ABLAUF[0]);
 
-// Millisekunden vom jetzigen Zeitpunkt bis zum Beginn von Schritt "ziel".
+// Wie lange dauert es noch bis zu diesem Schritt?
 unsigned long restBis(byte ziel) {
   unsigned long summe = 0;
   for (byte i = schritt; i < ziel; i++) {
@@ -44,55 +36,52 @@ unsigned long restBis(byte ziel) {
   return restZeit(schrittStart, summe);
 }
 
-// Ist etwas, das noch "dauer" ms braucht, vor der nächsten Bahn fertig? (E11)
+// Werden wir fertig, bevor die nächste Bahn kommt?
 bool passtVorDieBahn(unsigned long dauer) {
   return restZeit(bahnZyklusStart, ZEIT_BAHN_TAKT) > dauer;
 }
 
-// Kommt gerade kein Bus dazwischen? Fußgänger warten auf ihn (E20).
+// Ist gerade kein Bus da?
 bool keinBusUnterwegs() {
   return busSignal == WEISS_HALT && !busAngemeldet;
 }
 
-// Berechnet die Zeiten für das LCD (A2.9, A2.10).
+// Welche Zeit steht auf dem Display?
 void countdownBerechnen() {
-  countdownNS = -1;             // N/S bleibt immer Grün
+  countdownNS = -1;  // Nord und Süd haben immer Grün, also keine Zeit
   if (schritt < 3) {
-    countdownWO = aufSekunden(restBis(3));   // Zeit bis Grün
+    countdownWO = aufSekunden(restBis(3));  // so lange noch bis Grün
   } else if (schritt == 3) {
-    countdownWO = aufSekunden(restBis(4));   // Zeit bis Rot
+    countdownWO = aufSekunden(restBis(4));  // so lange noch bis Rot
   } else if (anforderungGemerkt && keinBusUnterwegs()
              && passtVorDieBahn(restBis(FUSS_ANZAHL_SCHRITTE) + ZEIT_BIS_FUSS_ENDE)) {
-    // Neuer Druck in Schritt 4 oder 5: Rest dieses Zyklus + Anlauf des nächsten
+    // nochmal gedrückt: Zeit bis zum nächsten Grün
     countdownWO = aufSekunden(restBis(FUSS_ANZAHL_SCHRITTE) + ZEIT_BIS_FUSS_GRUEN);
   } else {
-    countdownWO = -1;   // keine Anforderung, keine Zeit (A2.11)
+    countdownWO = -1;  // keiner wartet
   }
 }
 
-// Wird vom Supervisor aufgerufen, solange modus == MODUS_FUSSGAENGER.
-// Gibt true zurück, wenn der Zyklus zu Ende ist.
+// Arbeitet das Rezept ab. Sagt true, wenn alles fertig ist.
 bool fussgaengerAblauf() {
-  // Ist die Zeit um, kommt die nächste Zeile der Tabelle dran.
+  // Zeit um? Dann nächste Zeile.
   if (zeitUm(schrittStart, FUSS_ABLAUF[schritt].dauer)) {
     schritt++;
     schrittStart = millis();
   }
   if (schritt >= FUSS_ANZAHL_SCHRITTE) {
-    return true;   // Tabelle zu Ende
+    return true;
   }
-  // Wartet ein Bus, endet der Zyklus schon nach dem Fußgänger-Grün. Der
-  // Grundzustand schaltet dann West-Ost mit Bus-Vorlauf ein (B1.4, E20).
-  // West zeigt hier nur im ersten Moment von Schritt 4 noch Rot, danach
-  // Rot-Gelb. Meldet sich der Bus erst dann, läuft der Zyklus normal weiter.
+  // Wartet ein Bus? Dann hören wir hier auf, damit er zuerst fahren kann (E20).
+  // Das geht nur ganz am Anfang von Schritt 4, solange West noch Rot zeigt.
   if (schritt == 4 && busAngemeldet && kfz[WEST] == KFZ_ROT) {
     return true;
   }
 
-  // Aktuelle Zeile ins Sollbild schreiben
+  // Die aktuelle Zeile auf den Wunschzettel schreiben.
   westOstSetzen(FUSS_ABLAUF[schritt].westOst);
   fussWO = FUSS_ABLAUF[schritt].wo;
-  nordSuedSetzen(KFZ_ROT);   // bleibt im ganzen Zyklus gleich
+  nordSuedSetzen(KFZ_ROT);
   fussNS = FUSS_GRUEN;
   countdownBerechnen();
   return false;

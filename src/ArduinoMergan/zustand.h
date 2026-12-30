@@ -1,45 +1,34 @@
-// =============================================================
-// zustand.h – gemeinsame Variablen aller Module
-//
-// Was:   Alles, was sich das Programm merken muss.
-// Warum: Die Module teilen ihre Daten über diese Variablen. Funktionen
-//        ruft ein Modul nur aus Dateien auf, die in ArduinoMergan.ino
-//        vorher eingebunden sind.
-//
-// Wichtigste Idee: das SOLLBILD.
-//   Die Module schreiben nur hinein, WAS die Ampeln zeigen sollen.
-//   Erst ausgaben.h schaltet die LEDs – nachdem sicherheit.h das
-//   Sollbild geprüft hat.
-// =============================================================
+// Das Gedächtnis des Programms. Alle Dateien benutzen diese Variablen.
+// Das Sollbild ist unser Wunschzettel: Es sagt, was die Ampeln zeigen sollen.
+// Erst Block 7 macht daraus echtes Licht.
 #pragma once
 #include <Arduino.h>
 #include "typen.h"
 
-// ---------------- Gemerkte Tastendrücke (eingaben.h) ----------------
-bool anforderungGemerkt   = false;   // A2.3, A6.1: bleibt gesetzt, bis der Zyklus startet
-bool rtwGemerkt[4] = {false, false, false, false};   // je Richtung ein Taster (A5.1)
-bool busAngemeldet        = false;   // B1.2
+// Welche Taster wurden gedrückt?
+bool anforderungGemerkt   = false;                  // Fußgänger wollen rüber
+bool rtwGemerkt[4] = {false, false, false, false};  // Rettungswagen, je Richtung
+bool busAngemeldet        = false;                  // ein Bus wartet
 
-// ---------------- Betriebsmodus (supervisor.h) ----------------
+// Was macht die Kreuzung gerade?
 Modus modus = MODUS_GRUND;
-bool nachtAktiv = false;             // A4.1, A4.3: ein und aus über die Taster
-Richtung rtwRichtung = KEINE_RICHTUNG;   // dieser RTW ist gerade dran
-byte schritt = 0;                    // aktueller Schritt im laufenden Ablauf
-unsigned long schrittStart = 0;      // millis() beim Beginn des Schritts
-unsigned long westOstGruenSeit = 0;  // für die Mindestzeit Grün (Tabelle 1)
+bool nachtAktiv = false;
+Richtung rtwRichtung = KEINE_RICHTUNG;  // dieser Rettungswagen ist dran
+byte schritt = 0;                       // bei welchem Schritt sind wir?
+unsigned long schrittStart = 0;         // wann hat er angefangen?
+unsigned long westOstGruenSeit = 0;     // seit wann haben West und Ost Grün?
 
-// ---------------- Bahnübergang (bahn.h) ----------------
-byte bahnSchritt = 0;                // 0 = frei, 1 bis 7 = Schritte aus Tabelle 3
+// Bahn
+byte bahnSchritt = 0;  // 0: keine Bahn, 1 bis 7: Schritte aus Tabelle 3
 unsigned long bahnSchrittStart = 0;
 unsigned long bahnZyklusStart  = 0;
-byte bahnGleis = 0;                  // 0 = Bahn aus West, 1 = aus Ost
+byte bahnGleis = 0;  // 0: aus Westen, 1: aus Osten
 
-// ---------------- Busampel (bus.h) ----------------
-unsigned long busStart = 0;          // millis() beim letzten Wechsel der Busampel
-bool busVorlauf = false;             // true: West wartet, damit der Bus zuerst fährt (B1.4)
+// Bus
+unsigned long busStart = 0;
+bool busVorlauf = false;  // der Bus darf vor den Autos los
 
-// ---------------- SOLLBILD: was angezeigt werden soll ----------------
-// Index = Richtung (N, O, S, W). Startwert ist der Grundzustand (E1).
+// Das Sollbild. Am Anfang haben West und Ost Grün (E1).
 KfzSignal kfz[4] = {KFZ_ROT, KFZ_GRUEN, KFZ_ROT, KFZ_GRUEN};
 bool pfeilLinks[4];
 bool pfeilRechts[4];
@@ -47,29 +36,27 @@ FussSignal fussNS = FUSS_GRUEN;
 FussSignal fussWO = FUSS_ROT;
 WeissSignal busSignal = WEISS_HALT;
 Lichtzeichen bahnLicht = LZ_AUS;
-WeissSignal tramSignal[2] = {WEISS_HALT, WEISS_HALT};   // [0] West, [1] Ost
+WeissSignal tramSignal[2] = {WEISS_HALT, WEISS_HALT};
 
-// LCD-Countdown in Sekunden, -1 = keine Zeit anzeigen (A2.11)
+// Sekunden auf dem Display. Bei -1 steht dort keine Zeit.
 int countdownNS = -1;
 int countdownWO = -1;
 
-// =============================================================
-// Hilfsfunktion: Ist seit "start" mindestens "dauer" ms vergangen?
-// Das Grundprinzip des ganzen Programms (statt delay()).
-// =============================================================
+// Unsere Stoppuhr: Ist die Zeit schon um?
+// So warten wir, ohne das Programm anzuhalten.
 bool zeitUm(unsigned long start, unsigned long dauer) {
   return millis() - start >= dauer;
 }
 
-// Wie viele ms fehlen noch, bis seit "start" die "dauer" um ist?
+// Wie viel Zeit ist noch übrig?
 unsigned long restZeit(unsigned long start, unsigned long dauer) {
   unsigned long vergangen = millis() - start;
   if (vergangen >= dauer) return 0;
   return dauer - vergangen;
 }
 
-// Millisekunden in Sekunden für das LCD, aufgerundet: 5200 ms zeigt 6.
+// Macht aus Millisekunden ganze Sekunden, immer aufgerundet.
 int aufSekunden(unsigned long rest) {
-  if (rest == 0) return 1;   // "in 0s" soll nie auf dem LCD stehen
+  if (rest == 0) return 1;  // auf dem Display soll nie 0 stehen
   return (rest + 999) / 1000;
 }

@@ -1,64 +1,54 @@
-// =============================================================
-// bahn.h – Bahnübergang und Straßenbahnsignale (B2)
-// Block 2 und 4a im Diagramm (README.md)
-// Meilenstein: M9                        Erklärt von: TODO
-//
-// Was:   Ein eigener Ablauf nach Tabelle 3, der IMMER läuft – auch
-//        bei Nacht und RTW (B2.6). Startet alle 60 s, Gleis wechselt.
-// Warum: Der Bahnübergang hat die höchste Priorität (E4). Er läuft
-//        deshalb unabhängig vom Modus der Kreuzung. Der Supervisor
-//        fragt nur ab, ob gerade ein Bahnzyklus läuft (bahnSchritt > 0).
-// Anforderungen: B2.1–B2.7
-// =============================================================
+// Block 2: Bahnübergang (und 4a: Kreuzung räumen)
+// Jede Minute kommt eine Bahn, auch bei Nacht. Nichts hält sie auf.
+// Der Ablauf hat 7 Schritte und steht in Tabelle 3.
+// Anforderungen: B2.1 bis B2.7
+// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
 #include "kfz.h"
 
-// Setzt Lichtzeichen und Straßenbahnsignale passend zu bahnSchritt (Tabelle 3).
+// Welche Lichter gehören zu welchem Schritt?
 void bahnSignaleSetzen() {
   bahnLicht = LZ_AUS;
   if (bahnSchritt == 3) bahnLicht = LZ_GELB;
   if (bahnSchritt >= 4) bahnLicht = LZ_ROT;
 
-  // Beide Gleise zeigen Halt. Nur das Gleis der nächsten Bahn darf fahren.
+  // Erst zeigen beide Gleise Halt. Dann darf nur das richtige fahren.
   tramSignal[0] = WEISS_HALT;
   tramSignal[1] = WEISS_HALT;
   if (bahnSchritt == 5) tramSignal[bahnGleis] = WEISS_FREI;
   if (bahnSchritt == 6) tramSignal[bahnGleis] = WEISS_ERWARTEN;
 }
 
-// Startet alle 60 s einen Bahnzyklus und schaltet die Schritte 1–7
-// weiter. Läuft in jedem loop(), egal in welchem Modus (B2.6).
+// Zählt die Schritte weiter.
 void bahnAblauf() {
   if (bahnSchritt == 0) {
+    // Eine Minute um? Dann kommt die nächste Bahn.
     if (zeitUm(bahnZyklusStart, ZEIT_BAHN_TAKT)) {
       bahnZyklusStart = millis();
       bahnSchritt = 1;
       bahnSchrittStart = millis();
     }
   } else if (zeitUm(bahnSchrittStart, ZEIT_BAHN_SCHRITT[bahnSchritt - 1])) {
-    // Das Array beginnt bei 0, die Schritte bei 1. Deshalb "- 1".
+    // Schritt fertig, der nächste kommt. (Das -1 oben: Listen zählen ab 0.)
     bahnSchritt++;
     bahnSchrittStart = millis();
     if (bahnSchritt > 7) {
-      bahnSchritt = 0;             // Bahnübergang wieder frei
-      bahnGleis = 1 - bahnGleis;   // nächste Bahn kommt aus der anderen Richtung (B2.2)
+      bahnSchritt = 0;            // Bahn ist durch
+      bahnGleis = 1 - bahnGleis;  // die nächste kommt von der anderen Seite
     }
   }
   bahnSignaleSetzen();
 }
 
-// true, solange keine Fahrzeuge in den Südarm fahren dürfen (Schritte 2–7, B2.5).
-// Wird in sicherheit.h geprüft.
+// Darf gerade niemand nach Süden fahren? Das prüft Block 6.
 bool suedarmGesperrt() {
   return bahnSchritt >= 2;
 }
 
-// Kreuzung während des ganzen Bahnzyklus (Schritte 1–7): Nur Süd bekommt Grün,
-// damit niemand auf den Gleisen stehen bleibt (B2.4). Das Umschalten
-// dauert 4 s, genau wie Schritt 1 in Tabelle 3.
+// 4a: Nur Süd bekommt Grün. So steht kein Auto auf den Gleisen.
 void bahnRaeumungAblauf() {
   fussgaengerRotSetzen();
-  umschaltenAuf(false, false, true, false);   // nur Süd
+  umschaltenAuf(false, false, true, false);
 }

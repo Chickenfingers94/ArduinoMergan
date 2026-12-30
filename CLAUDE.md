@@ -29,7 +29,8 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 - **alle Pins und Zeiten nur in `config.h`**
 - Module tauschen Daten nur über `zustand.h` aus und schreiben ins **Sollbild**; LEDs schaltet nur `ausgaben.h`, nach der Prüfung in `sicherheit.h`
 - ein Modul darf nur Funktionen aus vorher eingebundenen `.h`-Dateien aufrufen (Reihenfolge in `ArduinoMergan.ino`)
-- jede Datei hat den Kommentarkopf (Block, Was, Warum, Anforderungen, Meilenstein, Erklärt von); Kommentare nennen Anforderungs- und Entscheidungs-IDs (`// A2.3, E5`)
+- Kommentare kurz und in einfachen Worten („erklär es einem Kind“), keine Trennlinien aus `=` oder `-`
+- jede Block-Datei beginnt mit: Block, ein bis drei Sätze, Anforderungen, `Erklärt von`; Entscheidungs-IDs nur, wo sie helfen (`E5`)
 
 ## Prüfen und committen
 

@@ -1,16 +1,8 @@
-// =============================================================
-// anzeige.h – LCD 16x2 mit Countdown für Fußgänger
-// Block 7 im Diagramm (README.md)
-// Meilenstein: M3                        Erklärt von: TODO
-//
-// Was:   Zeile 1 = Überwege N/S, Zeile 2 = Überwege W/O.
-//        Zeigt "Gruen in Xs" oder "Rot in Xs" oder nichts.
-// Warum: Das LCD wird nur neu beschrieben, wenn sich der Text ändert.
-//        Ständiges Neuschreiben in jedem loop() würde flackern und
-//        das Programm ausbremsen.
-// Bibliothek: LiquidCrystal_I2C (in Velxio über "Libraries" installieren)
-// Anforderungen: A2.8–A2.11
-// =============================================================
+// Block 7: Display
+// Zeigt den Fußgängern, wie lange es noch dauert.
+// Zeile 1 ist für Nord und Süd, Zeile 2 für West und Ost.
+// Anforderungen: A2.8 bis A2.11
+// Erklärt von: TODO
 #pragma once
 #include <LiquidCrystal_I2C.h>
 #include "config.h"
@@ -18,35 +10,36 @@
 
 LiquidCrystal_I2C lcd(LCD_ADRESSE, 16, 2);
 
+// Läuft einmal beim Start.
 void anzeigeStarten() {
   lcd.init();
   lcd.backlight();
 }
 
-// Schreibt eine Zeile, z. B. "W/O: Gruen in 6s". Bei -1 ohne Zeit.
-// Ab 10 s passt das "s" nicht mehr in die 16 Zeichen und fehlt.
+// Schreibt eine Zeile, zum Beispiel "W/O: Gruen in 6s".
+// Bei zweistelligen Zahlen fehlt das s, weil nur 16 Zeichen passen.
 void zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {
   lcd.setCursor(0, zeile);
   if (zeile == 0) lcd.print("N/S:");
   else            lcd.print("W/O:");
 
-  if (sekunden >= 0) {
+  if (sekunden >= 0) {  // bei -1 keine Zeit
     if (signal == FUSS_ROT) lcd.print(" Gruen in ");
     else                    lcd.print(" Rot in ");
     lcd.print(sekunden);
     lcd.print("s");
   }
-  lcd.print("            ");   // Rest der alten Zeile überschreiben
+  lcd.print("            ");  // alte Reste wegwischen
 }
 
-// Was steht gerade auf dem LCD? -2 = noch nichts geschrieben
+// Das steht gerade auf dem Display. -2 heißt: noch nichts.
 int angezeigtNS = -2;
 int angezeigtWO = -2;
 FussSignal signalNS = FUSS_AUS;
 FussSignal signalWO = FUSS_AUS;
 
 void anzeigeAktualisieren() {
-  // Nur neu schreiben, wenn sich etwas geändert hat
+  // Nur neu schreiben, wenn sich etwas ändert. Sonst flackert es.
   if (countdownNS != angezeigtNS || fussNS != signalNS) {
     zeileSchreiben(0, fussNS, countdownNS);
     angezeigtNS = countdownNS;

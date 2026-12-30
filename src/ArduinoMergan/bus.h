@@ -1,60 +1,54 @@
-// =============================================================
-// bus.h – Busampel in der Westzufahrt (B1)
-// Block 5 im Diagramm (README.md)
-// Meilenstein: M8                        Erklärt von: TODO
-//
-// Was:   Eigener kleiner Ablauf: Halt -> (Anmeldung) -> Fahrt frei 5 s
-//        -> Halt zu erwarten 2 s -> Halt.
-// Warum: Der Bus hängt an der Westampel, hat aber eigene Zeiten und
-//        einen Vorlauf von 3 s (B1.4).
-// Anforderungen: B1.1–B1.6
-// =============================================================
+// Block 5: Busampel
+// Der Bus meldet sich an und darf dann 5 s fahren.
+// Muss er vor Rot warten, darf er 3 s vor den Autos los.
+// Anforderungen: B1.1 bis B1.6
+// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
 #include "fussgaenger.h"
 
-// Darf der Bus jetzt fahren?
+// Darf der Bus jetzt los?
 bool busDarfFahren() {
-  // Vorlauf: Alles andere ist schon Rot, West wartet noch (B1.4)
+  // Vorsprung: Alle stehen, der Bus darf zuerst.
   if (busVorlauf && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
     return true;
   }
-  // Sonst nur, wenn West Grün zeigt und auch Grün bleibt. Im Zyklus ist das
-  // erst im letzten Schritt so; davor reicht die Zeit für den Bus nicht.
+  // Sonst nur, wenn West Grün hat und es noch lange genug bleibt.
   bool westBleibtGruen = (modus == MODUS_GRUND)
                       || (modus == MODUS_FUSSGAENGER && schritt == FUSS_ANZAHL_SCHRITTE - 1);
   return kfz[WEST] == KFZ_GRUEN && westBleibtGruen;
 }
 
-// Schaltet die Busampel um und merkt sich den Zeitpunkt.
+// Neues Signal zeigen und die Stoppuhr starten.
 void busWechseln(WeissSignal signal) {
   busSignal = signal;
   busStart = millis();
 }
 
 void busAblauf() {
-  // Nacht: aus, RTW: Halt (B1.6). Die Anmeldung bleibt gemerkt (E17).
+  // Nacht: Busampel aus. Der Bus bleibt aber gemerkt (E17).
   if (modus == MODUS_NACHT) {
     busSignal = WEISS_AUS;
     return;
   }
+  // Rettungswagen: Der Bus wartet.
   if (modus == MODUS_RTW) {
     busSignal = WEISS_HALT;
     return;
   }
 
+  // Bus fährt. Nach 5 s ist Schluss, oder früher, wenn die Bahn kommt.
   if (busSignal == WEISS_FREI) {
-    // Nach 5 s ist Schluss, oder früher, wenn der Bahnübergang schließt
     if (zeitUm(busStart, ZEIT_BUS_FREI) || !busDarfFahren()) {
       busWechseln(WEISS_ERWARTEN);
     }
-  } else if (busSignal == WEISS_ERWARTEN) {
+  } else if (busSignal == WEISS_ERWARTEN) {  // gleich ist Halt
     if (zeitUm(busStart, ZEIT_BUS_ERWARTEN)) {
       busWechseln(WEISS_HALT);
-      busVorlauf = false;   // der Bus ist durch
+      busVorlauf = false;  // der Bus ist durch
     }
-  } else if (busAngemeldet && busDarfFahren()) {
+  } else if (busAngemeldet && busDarfFahren()) {  // ein Bus wartet und darf los
     busAngemeldet = false;
     busWechseln(WEISS_FREI);
   } else {

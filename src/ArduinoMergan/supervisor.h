@@ -1,15 +1,9 @@
-// =============================================================
-// supervisor.h – entscheidet, welcher Modus gerade gilt
-// Block 3 im Diagramm (README.md)
-// Meilenstein: M2, erweitert in M6, M7, M9   Erklärt von: TODO
-//
-// Was:   modusBestimmen() wählt den Modus nach Priorität.
-//        modusAusfuehren() ruft den Ablauf des aktuellen Modus auf.
-// Warum: Die Prioritäten (E4) stehen an genau einer Stelle:
-//        Bahnübergang > RTW > Nacht > Fußgänger > Grundzustand.
-//        Der Supervisor schaltet selbst KEINE LEDs.
+// Block 3: Supervisor
+// Der Chef der Kreuzung. Er fragt immer: Was ist gerade am wichtigsten?
+// Bahn vor Rettungswagen vor Nacht vor Fußgängern (E4).
+// Er schaltet selbst keine Lampen.
 // Anforderungen: A4.3, A5.3, A6.1, A6.2, B2.7
-// =============================================================
+// Erklärt von: TODO
 #pragma once
 #include "zustand.h"
 #include "kfz.h"
@@ -17,18 +11,15 @@
 #include "nacht_rtw.h"
 #include "bahn.h"
 
-// Wechselt in einen neuen Modus und startet dessen Ablauf von vorn.
-// Ist der Modus schon aktiv, passiert nichts – sonst würde der Ablauf
-// in jedem loop() wieder bei Schritt 0 anfangen.
+// Fängt etwas Neues an und startet die Stoppuhr neu.
 void modusWechseln(Modus neuerModus) {
-  if (neuerModus == modus) return;
+  if (neuerModus == modus) return;  // läuft schon, nichts tun
 
-  // Wird der Zyklus unterbrochen, bevor die Fußgänger fertig sind,
-  // merken wir uns die Anforderung wieder (E11).
+  // Fußgänger waren noch nicht fertig? Dann später nochmal (E11).
   if (modus == MODUS_FUSSGAENGER && schritt <= 3) {
     anforderungGemerkt = true;
   }
-  // Dasselbe für einen Bus, der gerade "Fahrt frei" hat (E17).
+  // Der Bus auch nicht? Dann später nochmal (E17).
   if (busSignal == WEISS_FREI && neuerModus != MODUS_GRUND) {
     busAngemeldet = true;
   }
@@ -38,43 +29,42 @@ void modusWechseln(Modus neuerModus) {
   busVorlauf = false;
 }
 
-// Ist gerade kein RTW dran, kommt der nächste gemerkte an die Reihe.
+// Ist kein Rettungswagen dran, kommt der nächste an die Reihe.
 void rtwAuswaehlen() {
   for (byte r = 0; r < 4; r++) {
     if (rtwRichtung == KEINE_RICHTUNG && rtwGemerkt[r]) {
-      rtwRichtung = (Richtung)r;   // Zahl 0–3 in den Namen NORD–WEST umwandeln
+      rtwRichtung = (Richtung)r;  // macht aus der Zahl wieder eine Richtung
       rtwGemerkt[r] = false;
     }
   }
 }
 
-// Wie viele ms muss eine Anforderung im Grundzustand noch warten?
-// Erst wird fertig umgeschaltet, dann gilt die Mindestzeit Grün (Tabelle 1).
+// Wie lange müssen die Fußgänger noch warten, bis ihr Ablauf startet?
+// Die Autos sollen vorher mindestens 5 s Grün haben.
 unsigned long wartezeitBisZyklus() {
-  if (fussNS != FUSS_GRUEN) {   // Umschalten läuft noch
+  if (fussNS != FUSS_GRUEN) {  // die Ampeln schalten noch um
     return restZeit(schrittStart, umschaltDauer() + ZEIT_KFZ_GRUEN_MIN);
   }
   return restZeit(westOstGruenSeit, ZEIT_KFZ_GRUEN_MIN);
 }
 
-// Zeigt die Zeit auch dann an, wenn die Anforderung noch wartet (A2.9).
-// Steht die Zeit noch nicht fest, bleibt die Zeile leer (A2.11).
+// Zeigt die Wartezeit schon an, bevor der Ablauf startet (A2.9).
+// Wissen wir die Zeit noch nicht, bleibt das Display leer.
 void countdownImGrundzustand() {
   if (!anforderungGemerkt) return;
   unsigned long warten = wartezeitBisZyklus();
 
-  // N/S wird direkt nach dem Umschalten Grün, also vor der Mindestzeit.
+  // Überwege Nord und Süd: Grün, sobald umgeschaltet ist
   if (warten > ZEIT_KFZ_GRUEN_MIN && passtVorDieBahn(warten - ZEIT_KFZ_GRUEN_MIN)) {
     countdownNS = aufSekunden(warten - ZEIT_KFZ_GRUEN_MIN);
   }
-  // Ein Bus mit Vorlauf ist vor der Mindestzeit fertig und stört nicht.
+  // Überwege West und Ost: Grün nach dem ganzen Ablauf
   if ((keinBusUnterwegs() || busVorlauf) && passtVorDieBahn(warten + ZEIT_BIS_FUSS_ENDE)) {
     countdownWO = aufSekunden(warten + ZEIT_BIS_FUSS_GRUEN);
   }
 }
 
-// Darf der Fußgängerzyklus starten? Nur aus dem Grundzustand, wenn der Bus
-// fertig ist (B1.5) und die Zeit vor der nächsten Bahn reicht (E11).
+// Dürfen die Fußgänger jetzt? Nur wenn kein Bus fährt und keine Bahn stört.
 bool fussgaengerDarfStarten() {
   return anforderungGemerkt
       && modus == MODUS_GRUND
@@ -83,15 +73,17 @@ bool fussgaengerDarfStarten() {
       && passtVorDieBahn(ZEIT_BIS_FUSS_ENDE);
 }
 
-// Wählt den Modus. Reihenfolge = Priorität (E4): Die erste Regel, die zutrifft, gewinnt.
+// Von oben nach unten: Das Erste, was passt, gewinnt.
 void modusBestimmen() {
+  // Noch nicht Grün? Dann fängt die Zeit wieder bei 0 an.
   if (kfz[WEST] != KFZ_GRUEN || kfz[OST] != KFZ_GRUEN) {
-    westOstGruenSeit = millis();   // noch nicht Grün: Zeit beginnt neu
+    westOstGruenSeit = millis();
   }
   rtwAuswaehlen();
   bool rtwWartet = (rtwRichtung != KEINE_RICHTUNG);
 
-  // Bei Nacht blinkt die Kreuzung weiter (E12), außer ein RTW wartet (E13).
+  // Nachts blinkt es weiter, auch wenn die Bahn kommt (E12).
+  // Nur für einen Rettungswagen räumen wir dann die Kreuzung.
   if (bahnSchritt > 0 && (!nachtAktiv || rtwWartet)) {
     modusWechseln(MODUS_BAHN);
   } else if (rtwWartet) {
@@ -101,26 +93,25 @@ void modusBestimmen() {
   } else if (fussgaengerDarfStarten()) {
     anforderungGemerkt = false;
     modusWechseln(MODUS_FUSSGAENGER);
-  } else if (modus != MODUS_FUSSGAENGER) {   // ein laufender Zyklus läuft zu Ende
+  } else if (modus != MODUS_FUSSGAENGER) {  // angefangene Fußgänger dürfen fertig gehen
     modusWechseln(MODUS_GRUND);
   }
 }
 
-// Führt den Ablauf des aktuellen Modus aus. Meldet ein Ablauf
-// "fertig", geht es zurück in den Grundzustand.
+// Startet den passenden Teil von Block 4.
 void modusAusfuehren() {
-  countdownNS = -1;   // ohne Anforderung, bei Nacht und RTW: keine Zeit (A2.11)
+  countdownNS = -1;  // erst mal keine Zeit anzeigen
   countdownWO = -1;
 
   switch (modus) {
     case MODUS_GRUND:
       grundzustandAblauf();
-      countdownImGrundzustand();
+      countdownImGrundzustand();  // sonst wäre das Display kurz leer
       break;
     case MODUS_FUSSGAENGER:
       if (fussgaengerAblauf()) {
         modusWechseln(MODUS_GRUND);
-        countdownImGrundzustand();   // sonst wäre das LCD einen Moment leer
+        countdownImGrundzustand();
       }
       break;
     case MODUS_NACHT:
@@ -129,11 +120,11 @@ void modusAusfuehren() {
     case MODUS_RTW:
       if (rtwAblauf()) {
         modusWechseln(MODUS_GRUND);
-        modusBestimmen();   // gleich prüfen, ob noch ein RTW oder die Nacht wartet
+        modusBestimmen();
       }
       break;
     case MODUS_BAHN:
-      bahnRaeumungAblauf();   // endet im Supervisor, sobald bahnSchritt wieder 0 ist
+      bahnRaeumungAblauf();
       break;
   }
 }

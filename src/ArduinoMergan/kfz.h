@@ -1,41 +1,32 @@
-// =============================================================
-// kfz.h – Verkehrsampeln umschalten und Grundzustand
-// Block 4e im Diagramm (README.md)
-// Meilenstein: M2, M7                    Erklärt von: TODO
-//
-// Was:   umschaltenAuf() bringt die Kreuzung sicher von jedem Zustand
-//        zu der Richtung, die Grün bekommen soll.
-//        grundzustandAblauf() schaltet auf West-Ost und bleibt dort.
-// Warum: Keine Ampel darf von Grün direkt auf Rot springen. RTW,
-//        Bahnübergang und Grundzustand brauchen denselben Übergang,
-//        deshalb steht er nur einmal hier.
-// Anforderungen: A2.1, A2.4, A6.2, B1.4, Abbildung 3
-// Entscheidung: E1 – West-Ost Grün, Nord-Süd Rot, Überwege N/S Grün
-// =============================================================
+// Block 4e: Grundzustand (und das Umschalten für alle)
+// Normalerweise haben West und Ost Grün, Nord und Süd warten (E1).
+// Eine Ampel springt nie direkt von Grün auf Rot. Dazwischen kommt Gelb.
+// Anforderungen: A2.1, A2.4, A6.2, B1.4
+// Erklärt von: TODO
 #pragma once
 #include "config.h"
 #include "zustand.h"
 
-// Setzt die Ampeln West und Ost auf dasselbe Signalbild.
+// West und Ost bekommen dasselbe Bild.
 void westOstSetzen(KfzSignal signal) {
   kfz[WEST] = signal;
   kfz[OST]  = signal;
 }
 
-// Setzt die Ampeln Nord und Süd auf dasselbe Signalbild.
+// Nord und Süd bekommen dasselbe Bild.
 void nordSuedSetzen(KfzSignal signal) {
   kfz[NORD] = signal;
   kfz[SUED] = signal;
 }
 
-// Beide Fußgängergruppen auf Rot.
+// Alle Fußgänger warten.
 void fussgaengerRotSetzen() {
   fussNS = FUSS_ROT;
   fussWO = FUSS_ROT;
 }
 
-// So lange dauert das Umschalten: normal 4 s. Wartet ein Bus, bleibt West
-// 2 s länger Rot, damit der Bus 3 s vor den Autos fährt (B1.4).
+// Umschalten dauert 4 s. Wartet ein Bus, dauert es 6 s.
+// So kann er 3 s vor den Autos los.
 unsigned long umschaltDauer() {
   if (busVorlauf) {
     return ZEIT_UMSCHALTEN + ZEIT_BUS_VORLAUF - ZEIT_ROTGELB;
@@ -43,14 +34,13 @@ unsigned long umschaltDauer() {
   return ZEIT_UMSCHALTEN;
 }
 
-// Signalbild EINER Ampel, "zeit" ms nach Beginn des Umschaltens.
-// Ablauf: 2 s Gelb, 1 s alles Rot, 1 s Rot-Gelb, dann Grün.
+// Was zeigt EINE Ampel gerade beim Umschalten?
+// Erst 2 s Gelb, dann 1 s Rot, dann 1 s Rot-Gelb, dann Grün (E19).
 KfzSignal umschaltBild(KfzSignal jetzt, bool sollGruen, unsigned long zeit) {
-  if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;   // bleibt einfach Grün
+  if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;  // hat schon Grün und behält es
 
   if (zeit < ZEIT_GELB) {
-    // Wer noch nicht fahren durfte, geht gleich auf Rot. Alle anderen: Gelb.
-    if (jetzt == KFZ_ROT || jetzt == KFZ_ROTGELB) return KFZ_ROT;
+    if (jetzt == KFZ_ROT || jetzt == KFZ_ROTGELB) return KFZ_ROT;  // wer steht, bleibt stehen
     return KFZ_GELB;
   }
   if (!sollGruen) return KFZ_ROT;
@@ -59,9 +49,7 @@ KfzSignal umschaltBild(KfzSignal jetzt, bool sollGruen, unsigned long zeit) {
   return KFZ_GRUEN;
 }
 
-// Schaltet auf die Richtungen um, die mit true angegeben sind.
-// Wird in jedem loop() aufgerufen. Die Zeit zählt ab dem Moduswechsel
-// (schrittStart). So wird Gelb nie zu kurz, höchstens etwas länger.
+// Schaltet alle vier Ampeln um. true heißt: Diese Richtung bekommt Grün.
 void umschaltenAuf(bool nord, bool ost, bool sued, bool west) {
   unsigned long zeit = millis() - schrittStart;
   kfz[NORD] = umschaltBild(kfz[NORD], nord, zeit);
@@ -70,18 +58,17 @@ void umschaltenAuf(bool nord, bool ost, bool sued, bool west) {
   kfz[WEST] = umschaltBild(kfz[WEST], west, zeit);
 }
 
-// Grundzustand (E1). Kommt die Kreuzung aus einem anderen Modus,
-// schaltet sie erst sauber um. Danach ändert sich nichts mehr.
+// West und Ost bekommen Grün und behalten es.
 void grundzustandAblauf() {
-  // Wartet ein Bus vor der roten Westampel? Dann bekommt er Vorlauf (B1.4).
-  // Entschieden wird das nur, solange die Sicherheitszone noch läuft.
+  // Wartet ein Bus und West ist noch Rot? Dann darf er zuerst.
   if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
     busVorlauf = (busAngemeldet && kfz[WEST] != KFZ_GRUEN);
   }
 
-  umschaltenAuf(false, true, false, true);   // Ost und West
+  umschaltenAuf(false, true, false, true);  // Nord, Ost, Süd, West
 
   fussgaengerRotSetzen();
+  // Erst wenn die Autos fahren, dürfen die Fußgänger daneben auch gehen.
   if (kfz[WEST] == KFZ_GRUEN && kfz[OST] == KFZ_GRUEN) {
     fussNS = FUSS_GRUEN;
   }
