@@ -18,4 +18,6 @@ enum WeissSignal { WEISS_AUS, WEISS_HALT, WEISS_ERWARTEN, WEISS_FREI };
 enum Lichtzeichen { LZ_AUS, LZ_GELB, LZ_ROT };
 
 // Was macht die Kreuzung gerade? (Block 4 im Diagramm)
-enum Modus { MODUS_GRUND, MODUS_FUSSGAENGER, MODUS_NACHT, MODUS_RTW, MODUS_BAHN };
+// Die ersten fünf stehen in der Reihenfolge vom Fahrplan (config.h).
+enum Modus { MODUS_BAHN, MODUS_WESTOST, MODUS_PFEILE_WO, MODUS_NORDSUED, MODUS_PFEILE_NS,
+             MODUS_RTW, MODUS_NACHT };

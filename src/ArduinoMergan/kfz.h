@@ -1,7 +1,6 @@
-// Block 4e: Grundzustand (und das Umschalten für alle)
-// Wenn nichts los ist, haben West und Ost Grün. Nord und Süd haben Pech (E1).
+// Block 4: Umschalten (benutzen alle Teile von Block 4)
 // Nie direkt von Grün auf Rot, sonst gibt es Vollbremsungen. Dazwischen kommt Gelb.
-// Anforderungen: A2.1, A2.4, A6.2, B1.4
+// Anforderungen: A2.2, A2.6, A6.2, B1.4
 #pragma once
 #include "config.h"
 #include "zustand.h"
@@ -26,8 +25,8 @@ void fussgaengerRotSetzen() {
 
 // Umschalten dauert 4 s. Wartet ein Bus, dauert es 6 s.
 // So kann er 3 s vor den Autos los.
-unsigned long umschaltDauer() {
-  if (busVorlauf) {
+unsigned long umschaltDauer(bool mitBus) {
+  if (mitBus) {
     return ZEIT_UMSCHALTEN + ZEIT_BUS_VORLAUF - ZEIT_ROTGELB;
   }
   return ZEIT_UMSCHALTEN;
@@ -39,37 +38,25 @@ KfzSignal umschaltBild(KfzSignal jetzt, bool sollGruen, unsigned long zeit) {
   if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;  // hat schon Grün und behält es
 
   if (zeit < ZEIT_GELB) {
-    // wer steht, bleibt halt stehen
-    if (jetzt == KFZ_ROT || jetzt == KFZ_ROTGELB) return KFZ_ROT;
+    if (jetzt == KFZ_ROT) return KFZ_ROT;  // wer steht, bleibt halt stehen
     return KFZ_GELB;
   }
   if (!sollGruen) return KFZ_ROT;
-  if (zeit < umschaltDauer() - ZEIT_ROTGELB) return KFZ_ROT;
-  if (zeit < umschaltDauer()) return KFZ_ROTGELB;
+  if (zeit < umschaltDauer(busVorlauf) - ZEIT_ROTGELB) return KFZ_ROT;
+  if (zeit < umschaltDauer(busVorlauf)) return KFZ_ROTGELB;
   return KFZ_GRUEN;
 }
 
 // Schaltet alle vier Ampeln um. true heißt: Diese Richtung bekommt Grün.
 void umschaltenAuf(bool nord, bool ost, bool sued, bool west) {
-  unsigned long zeit = millis() - schrittStart;
+  unsigned long zeit = uhrzeit - schrittStart;
   kfz[NORD] = umschaltBild(kfz[NORD], nord, zeit);
   kfz[OST]  = umschaltBild(kfz[OST],  ost,  zeit);
   kfz[SUED] = umschaltBild(kfz[SUED], sued, zeit);
   kfz[WEST] = umschaltBild(kfz[WEST], west, zeit);
 }
 
-// West und Ost bekommen Grün und behalten es.
-void grundzustandAblauf() {
-  // Wartet ein Bus und West ist noch Rot? Dann darf er zuerst.
-  if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
-    busVorlauf = (busAngemeldet && kfz[WEST] != KFZ_GRUEN);
-  }
-
-  umschaltenAuf(false, true, false, true);  // Nord, Ost, Süd, West
-
-  fussgaengerRotSetzen();
-  // Erst wenn die Autos fahren, dürfen die Fußgänger daneben auch gehen.
-  if (kfz[WEST] == KFZ_GRUEN && kfz[OST] == KFZ_GRUEN) {
-    fussNS = FUSS_GRUEN;
-  }
+// Werden wir fertig, bevor die nächste Bahn kommt?
+bool passtVorDieBahn(unsigned long dauer) {
+  return restZeit(minutenStart, ZEIT_BAHN_TAKT) > dauer;
 }

@@ -10,6 +10,7 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 - `docs/entscheidungen.md` – Auslegungen E1–E22 mit Name und Datum
 - `src/ArduinoMergan/` – Code; alle Blöcke sind umgesetzt und werden jetzt mit dem Team getestet und angepasst
 - `velxio/ArduinoMergan.vlx` – Schaltung und Code; der Code darin muss gleich `src/` sein
+- `demo/index.html` – Vorführseite von der KI, gehört nicht zur Abgabe; die Logik darin ist aus `src/` nach JavaScript übersetzt und muss nach Code-Änderungen neu übersetzt werden
 
 **Minimal halten:** keine neuen Doku-Dateien, nichts doppelt beschreiben. Ändert sich ein Block, dann Diagramm, Tabelle und Dateikopf zusammen ändern.
 
@@ -34,6 +35,14 @@ Die Lehrkraft erlaubt KI ausdrücklich, aber das Team muss **jede Zeile erkläre
 
 ## Prüfen und committen
 
+Beim Prüfen gilt: „Nicht verboten“ heißt nicht „richtig“. Die Aufgabe ist absichtlich so geschrieben, dass wörtliches Lesen in die Irre führt.
+
+1. Erst ohne Blick auf die Lösung aufschreiben, was man an einer echten Kreuzung sehen müsste. Dann vergleichen.
+2. Prüfer bekommen nicht unsere Begründungen (`docs/entscheidungen.md`), sonst übernehmen sie die nur.
+3. Fragen: Geht jede Lampe mal an? Bewirkt jeder Taster etwas? Wartet jemand ohne Grund?
+4. Jede Abweichung ist ein Fehler, bis das Team sie freigibt. Die KI winkt nichts selbst durch, auch nicht als „bewusst so“.
+
+
 - Kompilieren: Die GitHub Action `.github/workflows/kompilieren.yml` prüft jeden Push (`arduino:avr:mega` mit der Bibliothek *LiquidCrystal I2C*). Lokal gibt es keinen Compiler, nur `arduino-cli` im Docker-Container `velxio`.
 - Verhalten in Velxio testen und das Ergebnis mit Datum und Name in `docs/anforderungen.md` eintragen. Erst dann abhaken.
-- Commit-Nachrichten: `Block 4e: Grundzustand (A2.1)`. Commit und Push nur, wenn das Team es will.
+- Commit-Nachrichten: `Block 4d: Fahren (A2.1)`. Commit und Push nur, wenn das Team es will.

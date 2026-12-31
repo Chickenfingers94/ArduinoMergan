@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ampelkreuzung live</title>
+<meta name="claude:search" content="Interaktive Simulation einer Ampelkreuzung von oben, mit Autos, Fußgängern, Bus, Rettungswagen und Straßenbahn. Man drückt die Taster und liest in einem Satz, was die Kreuzung gerade macht und warum. Ein Ablaufdiagramm leuchtet live mit. Gezeichnete Straßenkarte mit gelben Knöpfen an den Überwegen, daneben Taster, Display und Ablaufdiagramm, sonst ruhig und grau. Auch: Ampelsimulator, Arduino-Demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+/* Regel: Kräftige Farbe haben nur Signale und Taster. Alles andere bleibt grau. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181a);--ink:light-dark(#1a1c1e,#eeeeec);--leise:light-dark(#62666a,#a3a7ab);--linie:light-dark(#dfe0de,#33373a);--flaeche:light-dark(#f3f3f1,#212427)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+h1{font-size:16px;font-weight:600;color:var(--leise)}
+h2{font-size:16px;line-height:1.3;font-weight:600}
+main{display:grid;gap:32px;padding:24px;max-width:1480px;margin:auto}
+.karte,.mitte,.code{display:grid;align-content:start}
+.karte{gap:12px}.mitte{gap:28px}.code{gap:16px}
+.bild{container-type:inline-size;position:relative;width:min(100%,var(--hoch)*840/1090);margin:auto}
+canvas{display:block;width:100%;aspect-ratio:840/1090;border-radius:6px}
+button{font:500 15px/1.2 "Hanken Grotesk","Segoe UI",sans-serif;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#play{position:absolute;inset:0;margin:auto;width:max-content;height:52px;padding:0 28px;font-size:17px;background:#1a1c1e;color:#fff;border:0;border-radius:26px}
+#play[hidden]{display:none}
+/* Knöpfe auf beiden Seiten jedes Überwegs */
+.ruf{position:absolute;width:max(44px,8%);height:6.6%;transform:translate(-50%,-50%);padding:0;border:0;background:none;display:grid;place-items:center}
+.ruf i{width:max(10px,2.9cqw);aspect-ratio:4/5;border-radius:3px;background:#ffce00;box-shadow:0 0 0 2px #1a1c1e;display:grid;place-items:center}
+.ruf i::before{content:"";width:42%;aspect-ratio:1;border-radius:50%;background:#1a1c1e}
+.ruf:hover i{transform:scale(1.2)}
+.ruf.an i::before{background:#e2231a;box-shadow:0 0 0 2px #fff}
+.ruf:focus-visible{outline-color:#1a1c1e;outline-offset:-4px}
+#satz{font-size:30px;line-height:1.2;font-weight:500;letter-spacing:-.01em;min-height:3.6em;margin-top:8px;text-wrap:pretty}
+.zeit{display:grid;gap:8px;margin-top:20px;color:var(--leise);font-variant-numeric:tabular-nums}
+.balken{height:3px;background:var(--linie)}.balken i{display:block;height:100%;background:var(--ink);width:0}
+.gruppe{display:grid;gap:10px}
+.taster{display:grid;gap:8px}
+#t1{grid-template-columns:repeat(3,minmax(0,1fr))}#t2{grid-template-columns:repeat(4,minmax(0,1fr))}
+.taster button{min-height:46px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--flaeche);border:1.5px solid transparent;border-radius:6px}
+.taster button:hover{border-color:var(--linie)}
+.taster button:active{background:var(--linie)}
+.taster button.an{border-color:var(--ink)}
+.taster i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--f);box-shadow:0 0 0 1px light-dark(#0002,#fff5)}
+.lcd{border-top:1px solid var(--linie);padding-top:10px;font:500 17px/1.6 ui-monospace,Consolas,"Courier New",monospace;white-space:pre;overflow:hidden}
+.steuer{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
+.steuer button{min-height:44px;padding:0 12px;background:none;border:0;border-radius:6px;color:var(--leise);font-size:14px}
+.steuer button:hover{color:var(--ink);background:var(--flaeche)}
+.steuer #pause,.steuer [aria-pressed=true]{color:var(--ink);font-weight:600}
+svg{display:block;width:100%;max-width:460px}
+svg text{font:500 14.5px "Hanken Grotesk","Segoe UI",sans-serif;fill:var(--ink);text-anchor:middle}
+svg .d{font-weight:400;font-size:13px;fill:var(--leise)}
+.k path,.k rect{fill:var(--bg);stroke:light-dark(#c4c6c4,#4a4f53);stroke-width:1.5}
+.k.gem rect{stroke:var(--ink);stroke-dasharray:4 4}
+.k.an rect,.k.an path{fill:var(--ink);stroke:var(--ink)}.k.an text,.k.an .d{fill:var(--bg)}
+.k.rot rect{fill:#e2231a;stroke:#e2231a}.k.rot text{fill:#fff}
+.w{fill:none;stroke:light-dark(#c4c6c4,#4a4f53);stroke-width:1.5}.w.an{stroke:var(--ink);stroke-width:2.5}
+#punkt{fill:var(--ink);stroke:var(--bg);stroke-width:3}
+.klein{font-size:14px;color:var(--leise);max-width:62ch}
+.fuss{grid-column:1/-1;max-width:none;border-top:1px solid var(--linie);padding-top:16px}
+@media(max-width:679px){main{gap:20px;padding:16px}.karte,.mitte{display:contents}.jetzt{order:-2}#satz{font-size:22px;min-height:2.4em;margin-top:4px}.zeit{margin-top:10px}.bild{--hoch:58vh;order:-1}.steuer{order:1}.code,.fuss{order:2}}
+@media(min-width:680px){main{grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);align-items:start}.karte{position:sticky;top:24px}.bild{--hoch:calc(100vh - 108px)}.code{grid-column:2}}
+@media(min-width:1120px){main{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr) minmax(320px,.95fr);gap:44px}.code{grid-column:3}}
+</style></head><body>
+<main>
+<div class="karte"><div class="bild" id="bild"><canvas id="karte" role="img" aria-label="Kreuzung von oben mit Ampeln, Autos, Bus und Straßenbahn"></canvas><button id="play" hidden>Abspielen</button></div>
+<div class="steuer"><button id="pause">Pause</button><button id="tempo">Tempo 1×</button><button id="vor">Nächste Bahn</button><button id="ton" aria-pressed="false">Ton</button></div></div>
+<div class="mitte">
+<section class="jetzt"><h1>Ampelkreuzung</h1><p id="satz" aria-live="polite">Die Kreuzung startet.</p><div class="zeit"><span id="bahntext">Nächste Bahn</span><div class="balken"><i id="bahnbalken"></i></div></div></section>
+<section class="gruppe"><h2>Taster</h2><div class="taster" id="t1"></div></section>
+<section class="gruppe"><h2>Rettungswagen kommt aus</h2><div class="taster" id="t2"></div></section>
+<section class="gruppe"><h2>Display für Fußgänger</h2><div class="lcd" id="lcd">N/S:
+W/O:</div></section>
+</div>
+<section class="code"><h2>Was macht der Code gerade?</h2><svg id="plan" viewBox="-14 0 416 502" role="img" aria-label="Ablaufdiagramm des Programms, der aktive Block leuchtet"></svg>
+<p class="klein">Gefüllt: aktiv. Gestrichelt: gemerkt und wartet. Der Punkt läuft in Zeitlupe.</p></section>
+<p class="klein fuss">Die Ampellogik ist aus unserem Arduino-Code übersetzt, der Verkehr ist nur dazugemalt. Die acht gelben Knöpfe an den Übergängen kann man drücken. Seite gebaut mit KI.</p>
+</main>
+<script>
+// Teil 1: Die Logik aus src/ArduinoMergan, automatisch nach JavaScript übersetzt.
+// Hier nichts von Hand ändern, sonst passt die Demo nicht mehr zum Arduino.
+function neueKreuzung(){
+const A0=54,A1=55,A2=56,A3=57,A4=58,A5=59,A6=60,A7=61,HIGH=1,LOW=0;let uhr=0,pins={},last={};function millis(){return uhr}
+let PIN_KFZ_ROT= [22, 25, 28, 31];
+let PIN_KFZ_GELB= [23, 26, 29, 32];
+let PIN_KFZ_GRUEN= [24, 27, 30, 33];
+let PIN_PFEIL_LINKS= [34, 36, 38, 40];
+let PIN_PFEIL_RECHTS= [35, 37, 39, 41];
+let PIN_FUSS_NS_ROT= 42;
+let PIN_FUSS_NS_GRUEN= 43;
+let PIN_FUSS_WO_ROT= 44;
+let PIN_FUSS_WO_GRUEN= 45;
+let PIN_BUZZER_NS= 46;
+let PIN_BUZZER_WO= 47;
+let PIN_BUS_HALT= 48;
+let PIN_BUS_ERWARTEN= 49;
+let PIN_BUS_FREI= 50;
+let PIN_BAHN_GELB= 51;
+let PIN_BAHN_ROT= 52;
+let PIN_TRAM_HALT= [2, 5];
+let PIN_TRAM_ERWARTEN= [3, 6];
+let PIN_TRAM_FREI= [4, 7];
+let PIN_BLOCK1_VON= 2;
+let PIN_BLOCK1_BIS= 7;
+let PIN_BLOCK2_VON= 22;
+let PIN_BLOCK2_BIS= 52;
+let PIN_TASTER_FUSS_WO= A0;                
+let PIN_TASTER_FUSS_NS= A7;                
+let PIN_TASTER_NACHT= A1;                
+let PIN_TASTER_RTW= [A2, A3, A4, A5];  
+let PIN_TASTER_BUS= A6;                
+let LCD_ADRESSE= 0x27;
+let ZEIT_SICHERHEITSZONE= 1000;  
+let ZEIT_ROTGELB= 1000;
+let ZEIT_GELB= 2000;
+let ZEIT_FUSS_GRUEN= 5000;
+let ZEIT_UMSCHALTEN= ZEIT_GELB + ZEIT_SICHERHEITSZONE + ZEIT_ROTGELB;
+let PLAN_ENDE= [
+  15000,  
+  29000,  
+  37500,  
+  51500,  
+  60000   
+];
+let ZEIT_GRUEN_MIN= 3500;
+let ZEIT_BLINKEN= 500;
+let ZEIT_ENTPRELLEN= 20;
+let ZEIT_RTW_GRUEN= 10000;
+let TAKT_AKUSTIK_ROT= 1000;
+let TAKT_AKUSTIK_GRUEN= 250;
+let DAUER_TON= 50;  
+let ZEIT_BUS_VORLAUF= 3000;  
+let ZEIT_BUS_FREI= 5000;
+let ZEIT_BUS_ERWARTEN= 2000;
+let ZEIT_BAHN_TAKT= 60000;
+let ZEIT_BAHN_SCHRITT= [4000, 6000, 3000, 2000, 8000, 2000, 2000];
+let BAHN_PFLICHTSCHRITTE= 2;
+var NORD=0;var OST=1;var SUED=2;var WEST=3;var KEINE_RICHTUNG=4;
+var KFZ_AUS=0;var KFZ_ROT=1;var KFZ_ROTGELB=2;var KFZ_GRUEN=3;var KFZ_GELB=4;
+var FUSS_AUS=0;var FUSS_ROT=1;var FUSS_GRUEN=2;
+var WEISS_AUS=0;var WEISS_HALT=1;var WEISS_ERWARTEN=2;var WEISS_FREI=3;
+var LZ_AUS=0;var LZ_GELB=1;var LZ_ROT=2;
+var MODUS_BAHN=0;var MODUS_WESTOST=1;var MODUS_PFEILE_WO=2;var MODUS_NORDSUED=3;var MODUS_PFEILE_NS=4;var MODUS_RTW=5;var MODUS_NACHT=6;
+let uhrzeit= 0;
+let anforderungWO= false;                  
+let anforderungNS= false;                  
+let rtwGemerkt= [false, false, false, false];  
+let busAngemeldet= false;                  
+let modus= MODUS_WESTOST;
+let nachtAktiv= false;
+let phaseLohntSich= true;             
+let rtwRichtung= KEINE_RICHTUNG;  
+let schrittStart= 0;         
+let fussStart= 0;            
+let minutenStart= 0;
+let bahnSchritt= 0;  
+let bahnSchrittStart= 0;
+let bahnGleis= 0;  
+let busStart= 0;
+let busVorlauf= false;  
+let kfz= [KFZ_ROT, KFZ_ROT, KFZ_ROT, KFZ_ROT];
+let pfeilLinks=[];
+let pfeilRechts=[];
+let fussNS= FUSS_ROT;
+let fussWO= FUSS_ROT;
+let busSignal= WEISS_HALT;
+let bahnLicht= LZ_AUS;
+let tramSignal= [WEISS_HALT, WEISS_HALT];
+let countdownNS= -1;
+let countdownWO= -1;
+function zeitUm(start,dauer){
+  return uhrzeit - start >= dauer;
+}
+function restZeit(start,dauer){
+  let vergangen= uhrzeit - start;
+  if (vergangen >= dauer) return 0;
+  return dauer - vergangen;
+}
+function aufSekunden(rest){
+  if (rest == 0) return 1;  
+  return Math.floor((rest+999)/1000);
+}
+function neuGedrueckt(pin){const j=pins[pin]===undefined?1:pins[pin];const v=last[pin]===undefined?1:last[pin];last[pin]=j;return v===1&&j===0}
+let vorherFussWO= HIGH;
+let vorherFussNS= HIGH;
+let vorherNacht= HIGH;
+let vorherRtw= [HIGH, HIGH, HIGH, HIGH];
+let vorherBus= HIGH;
+let letzteAbfrage= 0;
+function gelbeTasterLesen(){
+  if (neuGedrueckt(PIN_TASTER_FUSS_WO, vorherFussWO)) {
+    nachtAktiv = false;
+    if (fussWO != FUSS_GRUEN || countdownWO <= 2) {
+      anforderungWO = true;
+    }
+  }
+  if (neuGedrueckt(PIN_TASTER_FUSS_NS, vorherFussNS)) {
+    nachtAktiv = false;
+    if (fussNS != FUSS_GRUEN || countdownNS <= 2) {
+      anforderungNS = true;
+    }
+  }
+}
+function eingabenLesen(){
+  if (!zeitUm(letzteAbfrage, ZEIT_ENTPRELLEN)) return;
+  letzteAbfrage = uhrzeit;
+  gelbeTasterLesen();
+  if (neuGedrueckt(PIN_TASTER_NACHT, vorherNacht)) {
+    nachtAktiv = !nachtAktiv;
+  }
+  for (let r= 0; r < 4; r++) {
+    if (neuGedrueckt(PIN_TASTER_RTW[r], vorherRtw[r]) && rtwRichtung != r) {
+      rtwGemerkt[r] = true;
+    }
+  }
+  if (neuGedrueckt(PIN_TASTER_BUS, vorherBus)) {
+    busAngemeldet = true;
+  }
+}
+function westOstSetzen(signal){
+  kfz[WEST] = signal;
+  kfz[OST]  = signal;
+}
+function nordSuedSetzen(signal){
+  kfz[NORD] = signal;
+  kfz[SUED] = signal;
+}
+function fussgaengerRotSetzen(){
+  fussNS = FUSS_ROT;
+  fussWO = FUSS_ROT;
+}
+function umschaltDauer(mitBus){
+  if (mitBus) {
+    return ZEIT_UMSCHALTEN + ZEIT_BUS_VORLAUF - ZEIT_ROTGELB;
+  }
+  return ZEIT_UMSCHALTEN;
+}
+function umschaltBild(jetzt,sollGruen,zeit){
+  if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;  
+  if (zeit < ZEIT_GELB) {
+    if (jetzt == KFZ_ROT) return KFZ_ROT;  
+    return KFZ_GELB;
+  }
+  if (!sollGruen) return KFZ_ROT;
+  if (zeit < umschaltDauer(busVorlauf) - ZEIT_ROTGELB) return KFZ_ROT;
+  if (zeit < umschaltDauer(busVorlauf)) return KFZ_ROTGELB;
+  return KFZ_GRUEN;
+}
+function umschaltenAuf(nord,ost,sued,west){
+  let zeit= uhrzeit - schrittStart;
+  kfz[NORD] = umschaltBild(kfz[NORD], nord, zeit);
+  kfz[OST]  = umschaltBild(kfz[OST],  ost,  zeit);
+  kfz[SUED] = umschaltBild(kfz[SUED], sued, zeit);
+  kfz[WEST] = umschaltBild(kfz[WEST], west, zeit);
+}
+function passtVorDieBahn(dauer){
+  return restZeit(minutenStart, ZEIT_BAHN_TAKT) > dauer;
+}
+function phaseLautPlan(){
+  let phase= 0;
+  while (phase < 4 && zeitUm(minutenStart, PLAN_ENDE[phase])) {
+    phase++;
+  }
+  return phase;  
+}
+function phasenRest(){
+  return restZeit(minutenStart, PLAN_ENDE[phaseLautPlan()]);
+}
+function genugZeit(){
+  return phasenRest() > ZEIT_UMSCHALTEN + ZEIT_GRUEN_MIN;
+}
+function fussgaengerGehen(signal,gedrueckt){
+  if (signal == FUSS_GRUEN) {
+    return !zeitUm(fussStart, ZEIT_FUSS_GRUEN);
+  }
+  let autosStehen= zeitUm(schrittStart, umschaltDauer(busVorlauf) - ZEIT_ROTGELB);
+  if (gedrueckt && autosStehen && phasenRest() >= ZEIT_FUSS_GRUEN) {
+    fussStart = uhrzeit;
+    return true;
+  }
+  return false;
+}
+function strasseBekommtGruen(){
+  return phaseLohntSich && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE);
+}
+function westOstAblauf(){
+  if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
+    busVorlauf = busAngemeldet && phasenRest() > ZEIT_BUS_VORLAUF + ZEIT_BUS_FREI;
+  }
+  let gruen= strasseBekommtGruen();
+  umschaltenAuf(false, gruen, false, gruen);  
+  fussWO = FUSS_ROT;
+  if (fussgaengerGehen(fussNS, anforderungNS)) {
+    fussNS = FUSS_GRUEN;
+    anforderungNS = false;  
+  } else {
+    fussNS = FUSS_ROT;
+  }
+}
+function nordSuedAblauf(){
+  let gruen= strasseBekommtGruen();
+  umschaltenAuf(gruen, false, gruen, false);  
+  fussNS = FUSS_ROT;
+  if (fussgaengerGehen(fussWO, anforderungWO)) {
+    fussWO = FUSS_GRUEN;
+    anforderungWO = false;  
+  } else {
+    fussWO = FUSS_ROT;
+  }
+}
+function nachtAblauf(){
+  if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
+    fussgaengerRotSetzen();
+    umschaltenAuf(false, false, false, false);
+    return;
+  }
+  let gelbAn= Math.floor(uhrzeit / ZEIT_BLINKEN) % 2 == 0;
+  let signal= KFZ_AUS;
+  if (gelbAn) {
+    signal = KFZ_GELB;
+  }
+  westOstSetzen(signal);
+  nordSuedSetzen(signal);
+  fussNS = FUSS_AUS;
+  fussWO = FUSS_AUS;
+}
+function rtwAblauf(){
+  fussgaengerRotSetzen();
+  umschaltenAuf(rtwRichtung == NORD, rtwRichtung == OST,
+                rtwRichtung == SUED, rtwRichtung == WEST);
+}
+function bahnSignaleSetzen(){
+  bahnLicht = LZ_AUS;
+  if (bahnSchritt == 3) bahnLicht = LZ_GELB;
+  if (bahnSchritt >= 4) bahnLicht = LZ_ROT;
+  tramSignal[0] = WEISS_HALT;
+  tramSignal[1] = WEISS_HALT;
+  if (bahnSchritt == 5) tramSignal[bahnGleis] = WEISS_FREI;
+  if (bahnSchritt == 6) tramSignal[bahnGleis] = WEISS_ERWARTEN;
+}
+function bahnAblauf(){
+  if (bahnSchritt == 0) {
+    if (zeitUm(minutenStart, ZEIT_BAHN_TAKT)) {
+      minutenStart += ZEIT_BAHN_TAKT;  
+      bahnSchritt = 1;
+      bahnSchrittStart = uhrzeit;
+    }
+  } else if (zeitUm(bahnSchrittStart, ZEIT_BAHN_SCHRITT[bahnSchritt - 1])) {
+    bahnSchritt++;
+    bahnSchrittStart = uhrzeit;
+    if (bahnSchritt > 7) {
+      bahnSchritt = 0;            
+      bahnGleis = 1 - bahnGleis;  
+    }
+  }
+  bahnSignaleSetzen();
+}
+function suedMussRaeumen(){
+  return bahnSchritt >= 1 && bahnSchritt <= BAHN_PFLICHTSCHRITTE;
+}
+function suedarmGesperrt(){
+  return bahnSchritt >= 2;
+}
+function bahnRaeumungAblauf(){
+  fussgaengerRotSetzen();
+  umschaltenAuf(false, false, phaseLohntSich, false);
+}
+function pfeilPhaseAblauf(){
+  fussgaengerRotSetzen();
+  umschaltenAuf(false, false, false, false);
+}
+function pfeileBerechnen(){
+  let alleStehen= zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE);
+  let nachWestOst= (modus == MODUS_PFEILE_WO && alleStehen && phaseLohntSich);
+  let nachNordSued= (modus == MODUS_PFEILE_NS && alleStehen && phaseLohntSich);
+  let suedRaeumt= (modus == MODUS_BAHN && kfz[SUED] == KFZ_GRUEN
+                     && zeitUm(schrittStart, ZEIT_UMSCHALTEN));
+  pfeilLinks[WEST]  = nachWestOst;
+  pfeilLinks[OST]   = nachWestOst;
+  pfeilRechts[NORD] = nachWestOst;
+  pfeilRechts[SUED] = nachWestOst || suedRaeumt;
+  pfeilLinks[NORD]  = nachNordSued;
+  pfeilLinks[SUED]  = nachNordSued || suedRaeumt;
+  pfeilRechts[WEST] = nachNordSued;
+  pfeilRechts[OST]  = nachNordSued;
+}
+function modusWechseln(neuerModus){
+  if (neuerModus == modus) return;  
+  if (fussWO == FUSS_GRUEN) anforderungWO = true;
+  if (fussNS == FUSS_GRUEN) anforderungNS = true;
+  if (busSignal == WEISS_FREI && neuerModus != MODUS_PFEILE_WO) {
+    busAngemeldet = true;
+  }
+  modus = neuerModus;
+  schrittStart = uhrzeit;
+  busVorlauf = false;
+  phaseLohntSich = genugZeit();
+}
+function rtwDarfFahren(r){
+  let ueberDieGleise= (r == NORD || r == SUED);
+  if (nachtAktiv && !ueberDieGleise) return true;
+  if (ueberDieGleise && bahnSchritt != 0) return false;
+  if (suedMussRaeumen()) return false;
+  return rtwRichtung == r || passtVorDieBahn(ZEIT_UMSCHALTEN + ZEIT_GRUEN_MIN);
+}
+function rtwFertig(){
+  if (!zeitUm(schrittStart, ZEIT_UMSCHALTEN + ZEIT_RTW_GRUEN)) return false;
+  for (let r= 0; r < 4; r++) {
+    if (rtwGemerkt[r] && rtwDarfFahren(r)) return true;
+  }
+  return nachtAktiv || genugZeit();
+}
+function rtwAuswaehlen(){
+  if (rtwRichtung != KEINE_RICHTUNG) {
+    if (rtwFertig()) {
+      rtwRichtung = KEINE_RICHTUNG;
+    } else if (!rtwDarfFahren(rtwRichtung)) {
+      rtwGemerkt[rtwRichtung] = (kfz[rtwRichtung] != KFZ_GRUEN);
+      rtwRichtung = KEINE_RICHTUNG;
+    }
+  }
+  for (let r= 0; r < 4; r++) {
+    if (rtwRichtung == KEINE_RICHTUNG && rtwGemerkt[r] && rtwDarfFahren(r)) {
+      rtwRichtung = r;  
+      rtwGemerkt[r] = false;
+      schrittStart = uhrzeit;    
+    }
+  }
+}
+function rtwWartet(){
+  return rtwGemerkt[NORD] || rtwGemerkt[OST] || rtwGemerkt[SUED] || rtwGemerkt[WEST];
+}
+function zeitBisFussgaenger(ziel){
+  if (modus == ziel) {
+    let warten= restZeit(schrittStart, umschaltDauer(busVorlauf) - ZEIT_ROTGELB);
+    if (phasenRest() >= warten + ZEIT_FUSS_GRUEN) return warten;
+  }
+  let uhr= uhrzeit - minutenStart;
+  let start= PLAN_ENDE[ziel - 1];
+  if (uhr >= start) start = start + ZEIT_BAHN_TAKT;  
+  let mitBus= (ziel == MODUS_WESTOST && busAngemeldet);
+  return start - uhr + umschaltDauer(mitBus) - ZEIT_ROTGELB;
+}
+function countdownBerechnen(signal,gedrueckt,phase){
+  if (signal == FUSS_GRUEN) return aufSekunden(restZeit(fussStart, ZEIT_FUSS_GRUEN));
+  if (gedrueckt && !rtwWartet()) return aufSekunden(zeitBisFussgaenger(phase));
+  return -1;
+}
+function nachtDarfAnfangen(){
+  if (modus == MODUS_NACHT) return true;  
+  return fussNS != FUSS_GRUEN && fussWO != FUSS_GRUEN && !(modus == MODUS_BAHN && suedMussRaeumen());
+}
+function modusBestimmen(){
+  rtwAuswaehlen();
+  if (rtwRichtung != KEINE_RICHTUNG) {
+    modusWechseln(MODUS_RTW);
+  } else if (nachtAktiv && nachtDarfAnfangen()) {
+    modusWechseln(MODUS_NACHT);
+  } else {
+    modusWechseln(phaseLautPlan());
+  }
+}
+function modusAusfuehren(){
+  switch (modus) {
+    case MODUS_BAHN:      bahnRaeumungAblauf();  break;
+    case MODUS_WESTOST:   westOstAblauf();       break;
+    case MODUS_NORDSUED:  nordSuedAblauf();      break;
+    case MODUS_PFEILE_WO:
+    case MODUS_PFEILE_NS: pfeilPhaseAblauf();    break;
+    case MODUS_RTW:       rtwAblauf();           break;
+    case MODUS_NACHT:     nachtAblauf();         break;
+  }
+  countdownNS = -1;
+  countdownWO = -1;
+  if (!nachtAktiv && modus != MODUS_RTW) {
+    countdownNS = countdownBerechnen(fussNS, anforderungNS, MODUS_WESTOST);
+    countdownWO = countdownBerechnen(fussWO, anforderungWO, MODUS_NORDSUED);
+  }
+}
+function busDarfFahren(){
+  if (busVorlauf && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
+    return true;
+  }
+  return kfz[WEST] == KFZ_GRUEN && modus == MODUS_WESTOST;
+}
+function busWechseln(signal){
+  busSignal = signal;
+  busStart = uhrzeit;
+}
+function busAblauf(){
+  if (modus == MODUS_NACHT) {
+    busSignal = WEISS_HALT;
+    if (zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) busSignal = WEISS_AUS;
+    return;
+  }
+  if (modus == MODUS_RTW) {
+    busSignal = WEISS_HALT;
+    return;
+  }
+  if (busSignal == WEISS_FREI) {
+    if (zeitUm(busStart, ZEIT_BUS_FREI) || !busDarfFahren()) {
+      busWechseln(WEISS_ERWARTEN);
+    }
+  } else if (busSignal == WEISS_ERWARTEN) {  
+    if (zeitUm(busStart, ZEIT_BUS_ERWARTEN)) {
+      busWechseln(WEISS_HALT);
+    }
+  } else if (busAngemeldet && busDarfFahren() && phasenRest() >= ZEIT_BUS_FREI) {
+    busAngemeldet = false;
+    busWechseln(WEISS_FREI);
+  } else {
+    busSignal = WEISS_HALT;
+  }
+}
+function kfzSicher(){
+  let westOstRot= (kfz[WEST] == KFZ_ROT && kfz[OST] == KFZ_ROT);
+  let nordSuedRot= (kfz[NORD] == KFZ_ROT && kfz[SUED] == KFZ_ROT);
+  let westOstGruen= (kfz[WEST] == KFZ_GRUEN || kfz[OST] == KFZ_GRUEN);
+  let nordSuedGruen= (kfz[NORD] == KFZ_GRUEN || kfz[SUED] == KFZ_GRUEN);
+  if (westOstGruen && !nordSuedRot) return false;
+  if (nordSuedGruen && !westOstRot) return false;
+  if (fussWO == FUSS_GRUEN && !westOstRot)  return false;
+  if (fussNS == FUSS_GRUEN && !nordSuedRot) return false;
+  if (busSignal == WEISS_FREI && (!nordSuedRot || fussWO == FUSS_GRUEN)) return false;
+  return true;
+}
+function pfeileSicher(){
+  let gruppeA= pfeilLinks[NORD] || pfeilRechts[OST] || pfeilRechts[WEST];
+  let gruppeB= pfeilRechts[NORD] || pfeilLinks[OST] || pfeilLinks[WEST];
+  let ausSued= pfeilLinks[SUED] || pfeilRechts[SUED];
+  if (!gruppeA && !gruppeB && !ausSued) return true;  
+  if (kfz[NORD] != KFZ_ROT || kfz[OST] != KFZ_ROT || kfz[WEST] != KFZ_ROT) return false;
+  if (fussNS != FUSS_ROT || fussWO != FUSS_ROT || busSignal != WEISS_HALT) return false;
+  if (kfz[SUED] != KFZ_ROT) return !gruppeA && !gruppeB;
+  return !(gruppeA && (gruppeB || pfeilRechts[SUED])) && !(gruppeB && pfeilLinks[SUED]);
+}
+function bahnSicher(){
+  let nachSueden= (kfz[NORD] == KFZ_GRUEN || pfeilLinks[OST] || pfeilRechts[WEST]);
+  if (suedarmGesperrt() && nachSueden) return false;
+  for (let gleis= 0; gleis < 2; gleis++) {
+    if (tramSignal[gleis] == WEISS_FREI && bahnLicht != LZ_ROT) return false;
+  }
+  return true;
+}
+function sollbildIstSicher(){
+  return kfzSicher() && pfeileSicher() && bahnSicher();
+}
+function failsafe(){
+  for (let r= 0; r < 4; r++) {
+    kfz[r] = KFZ_ROT;
+    pfeilLinks[r]  = false;
+    pfeilRechts[r] = false;
+  }
+  fussNS = FUSS_ROT;
+  fussWO = FUSS_ROT;
+  countdownNS = -1;
+  countdownWO = -1;
+  busSignal = WEISS_HALT;
+  tramSignal[0] = WEISS_HALT;
+  tramSignal[1] = WEISS_HALT;
+}
+minutenStart=-PLAN_ENDE[MODUS_BAHN];
+return {tick(t){uhr=t;uhrzeit=t;eingabenLesen();bahnAblauf();modusBestimmen();modusAusfuehren();pfeileBerechnen();busAblauf();let fs=false;if(!sollbildIstSicher()){fs=true;failsafe()}
+return {t,fs,kfz:kfz.slice(),pl:pfeilLinks.slice(),pr:pfeilRechts.slice(),ns:fussNS,wo:fussWO,bus:busSignal,licht:bahnLicht,tram:tramSignal.slice(),cNS:countdownNS,cWO:countdownWO,modus:[4,0,5,1,5,3,2][modus],phase:modus,schrittStart,phaseLohntSich,bahnSchritt,nacht:nachtAktiv,rtw:rtwRichtung,anf:anforderungWO,anfNS:anforderungNS,busAn:busAngemeldet,rtwG:rtwGemerkt.slice(),gleis:bahnGleis,bahnStart:minutenStart}},
+pin(p,v){pins[p]=v}}
+}
+</script>
+<script>
+{
+// Teil 2: Bild, Verkehr und Knöpfe
+const $=i=>document.getElementById(i), TAU=Math.PI*2, Y0=120, B=840, H=1090;
+const FARBE={rot:'#ff3b30',gelb:'#ffc400',gruen:'#2fd45b',weiss:'#ffffff'};
+const NAME=['Norden','Osten','Süden','Westen'];
+let kr,z,t,autos,leute,bahn,rest,wartendeRtw,los,lauf=true,tempo=1,ton=false,audio=null,dunkel=0,gruenWO=0,gruenNS=0;
+
+// Wege: Punkte alle paar Pixel, dazu die Haltelinien (Abstand vom Start)
+function weg(...teile){
+  const p=[];
+  for(const [a,b,c] of teile){const n=c?24:Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/8);
+    for(let i=p.length?1:0;i<=n;i++){const u=i/n;p.push(c?[(1-u)**2*a[0]+2*u*(1-u)*c[0]+u*u*b[0],(1-u)**2*a[1]+2*u*(1-u)*c[1]+u*u*b[1]]:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u])}}
+  const s=[0];for(let i=1;i<p.length;i++)s.push(s[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+  return {p,s,l:s.at(-1)};
+}
+function ort(w,s){
+  if(s<=0){const [a,b]=w.p,k=s/(w.s[1]);return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
+  let lo=0,hi=w.s.length-1;while(hi-lo>1){const m=lo+hi>>1;w.s[m]<=s?lo=m:hi=m}
+  const k=(s-w.s[lo])/(w.s[hi]-w.s[lo]),a=w.p[lo],b=w.p[hi];return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+}
+// Steht noch ein Auto der anderen Straße in der Kreuzung? Dann erst fahren, wenn sie leer ist.
+const mitten=a=>[12,a.l-12].some(q=>{const [x,y]=ort(a.w,a.s-q);return x>255&&x<520&&y>345&&y<655});
+// Auch wer von gegenüber schon links abbiegt, darf erst zu Ende fahren.
+const besetzt=r=>autos.some(a=>mitten(a)&&(('NS'.includes(a.w.spur[0])?0:1)!==r%2||(a.w.spur==='SWNO'[r]+'L'&&a.s>a.w.halt[a.w.spur==='SL'?2:1][0]+3)));
+const PAARE=['nordLinks suedLinks ostRechts westRechts','ostLinks westLinks nordRechts suedRechts'].map(x=>x.split(' '));
+const fremd=()=>autos.some(a=>mitten(a)&&!PAARE[z.pl[0]?0:1].some(n=>WEG[n]===a.w));
+const blinkt=()=>z.modus===2&&t-z.schrittStart>=3000;
+// Nachts haben West und Ost Vorfahrt. Nord und Süd fahren, wenn eine Lücke kommt.
+const luecke=()=>!autos.some(a=>'WOB'.includes(a.w.spur[0])&&a.s>LINIE[a.w.spur]-230&&a.s-a.l<LINIE[a.w.spur]+330);
+const ampel=r=>()=>blinkt()?((r%2||luecke())&&!besetzt(r)?'frei':'halt'):z.kfz[r]===3?(besetzt(r)?'halt':'frei'):z.kfz[r]===4?'gelb':'halt';
+// Pfeil an: abbiegen. Geht er gerade aus, fährt nur noch, wer nicht mehr bremsen kann. Sonst zählt die Ampel.
+const pfeilAn=Array(8).fill(-9999),abbiegen=(r,rechts)=>()=>(rechts?z.pr:z.pl)[r]&&z.kfz[r]!==3?(fremd()?'halt':'frei'):z.kfz[r]!==3&&t-pfeilAn[r+4*rechts]<1000?'gelb':ampel(r)();
+const gleis=()=>z.licht===0?'frei':z.licht===1?'gelb':'halt';
+// Nachts ist die Busampel aus. Dann fährt der Bus wie die Autos daneben.
+const busFrei=()=>z.bus===3||blinkt();
+const bus=()=>busFrei()&&!besetzt(3)?'frei':'halt';
+const WEG={
+  west:{spur:'W',...weg([[-60,525],[920,525]]),halt:[[245,ampel(3)]]},
+  ost:{spur:'O',...weg([[900,425],[-80,425]]),halt:[[326,ampel(1)]]},
+  ostRechts:{spur:'O',v:165,...weg([[900,425],[490,425]],[[490,425],[430,365],[430,425]],[[430,365],[430,40]]),halt:[[326,abbiegen(1,1)]]},
+  ostLinks:{spur:'OL',v:165,...weg([[900,475],[490,475]],[[490,475],[330,590],[370,495]],[[330,590],[330,1290]]),halt:[[326,abbiegen(1,0)]]},
+  westLinks:{spur:'WL',v:165,...weg([[-60,475],[280,475]],[[280,475],[430,375],[390,455]],[[430,375],[430,40]]),halt:[[245,abbiegen(3,0)]]},
+  westRechts:{spur:'W',v:165,...weg([[-60,525],[270,525]],[[270,525],[330,585],[330,525]],[[330,585],[330,1290]]),halt:[[245,abbiegen(3,1)]]},
+  nordRechts:{spur:'N',v:165,...weg([[330,40],[330,365]],[[330,365],[270,425],[330,425]],[[270,425],[-80,425]]),halt:[[235,abbiegen(0,1)]]},
+  nord:{spur:'N',...weg([[330,40],[330,1290]]),halt:[[235,ampel(0)],[918,gleis]]},
+  nordLinks:{spur:'NL',v:165,...weg([[380,40],[380,330]],[[380,330],[480,525],[390,500]],[[480,525],[920,525]]),halt:[[235,abbiegen(0,0)]]},
+  sued:{spur:'S',...weg([[430,1280],[430,40]]),halt:[[158,gleis],[556,ampel(2)]]},
+  suedRechts:{spur:'S',v:165,...weg([[430,1280],[430,585]],[[430,585],[490,525],[430,525]],[[490,525],[920,525]]),halt:[[158,gleis],[556,abbiegen(2,1)]]},
+  suedLinks:{spur:'SL',v:165,...weg([[380,1280],[380,640]],[[380,640],[280,425],[370,450]],[[280,425],[-80,425]]),halt:[[158,gleis],[556,abbiegen(2,0)]]},
+  bus:{spur:'B',v:200,...weg([[-90,575],[940,575]]),halt:[[275,bus]]},
+};
+// Abbieger lassen Gegenverkehr und Fußgänger durch
+const bei=(w,test)=>{let s=0;while(s<w.l&&!test(...ort(w,s)))s+=2;return s};
+const gegen=(spur,von,linie,bis,r)=>()=>autos.some(a=>a.w.spur===spur&&a.s-a.l<bis&&a.s>(z.kfz[r]===3||(z.kfz[r]===4&&a.v>10)||(r%2&&blinkt())||a.ok>=(r===2?1:0)?von:linie+(a.v>10?0:1.5)))?'halt':'frei';
+const geher=wo=>()=>leute.some(m=>m.wo===wo&&m.x>0&&m.x<m.l)?'halt':'frei';
+WEG.nordLinks.halt.push([bei(WEG.nordLinks,x=>x>=397),gegen('S',360,556,830,2)],[bei(WEG.nordLinks,x=>x>494),geher('O')]);
+WEG.suedLinks.halt.push([bei(WEG.suedLinks,x=>x<=363),gegen('N',60,235,480,0)],[bei(WEG.suedLinks,x=>x<266),geher('W')]);
+WEG.suedRechts.halt.push([bei(WEG.suedRechts,x=>x>494),geher('O')]);
+WEG.ostRechts.halt.push([bei(WEG.ostRechts,(x,y)=>y<356),geher('N')]);
+const busWeg=()=>autos.some(a=>a.w.spur==='B'&&a.s-a.l<440&&a.s>(busFrei()?80:277))?'halt':'frei';
+WEG.westLinks.halt.push([bei(WEG.westLinks,x=>x>=300),gegen('O',60,326,660,1)],[bei(WEG.westLinks,(x,y)=>y<356),geher('N')]);
+WEG.ostLinks.halt.push([400,gegen('W',-1,245,560,3)],[400,busWeg],[bei(WEG.ostLinks,(x,y)=>y>594),geher('S')],[bei(WEG.ostLinks,(x,y)=>y>=958),gleis]);
+WEG.westRechts.halt.push([318,busWeg],[bei(WEG.westRechts,(x,y)=>y>594),geher('S')],[bei(WEG.westRechts,(x,y)=>y>=958),gleis]);
+WEG.nordRechts.halt.push([bei(WEG.nordRechts,x=>x<266),geher('W')]);
+// Wer fährt am Ende in denselben Arm? Dort halten alle Abstand, egal woher sie kommen.
+for(const [ziel,ab,namen] of [['S',700,'nord ostLinks westRechts'],['N',325,'sued ostRechts westLinks'],['W',350,'ost suedLinks nordRechts'],['O',430,'west suedRechts nordLinks']])for(const n of namen.split(' '))Object.assign(WEG[n],{ziel,ab});
+const LINIE={B:275,N:235,NL:235,S:556,SL:556,W:245,WL:245,O:326,OL:326};
+const RTWWEG=['nord','ost','sued','west'];
+const LACK=['#f7f7f5','#c9ccce','#8f969c','#3b4046','#5f7183','#a89f92'];
+const zufall=(a,b)=>a+Math.random()*(b-a);
+const spurFrei=(sp,l)=>!autos.some(a=>a.w.spur===sp&&a.s-a.l<l+12);
+function auto(name,art='pkw'){
+  const l=art==='pkw'?44:art==='rtw'?62:112,w=WEG[name];
+  autos.push({w,art,l,b:art==='pkw'?22:art==='rtw'?26:30,s:0,v:150,ok:-1,f:LACK[Math.random()*LACK.length|0]});
+}
+
+function verkehr(dt){
+  // neue Autos
+  const nacht=z.modus===2;
+  for(const k of ['W','WL','O','OL','N','NL','S','SL']){
+    rest[k]-=dt; if(rest[k]>0)continue;
+    rest[k]=zufall(1.8,4.5)*(nacht?2.5:1);
+    const vorn=LINIE[k], viele=autos.filter(a=>a.w.spur===k&&a.s<vorn).length;
+    if((k[0]==='N'&&viele>2)||(k[0]==='S'&&viele>3)||(k[1]==='L'&&viele>1)||!spurFrei(k,44))continue;
+    if(k==='O'&&Math.random()<.08&&spurFrei('O',112)){auto('ost','bus');continue}
+    const rechts=Math.random()<.35;
+    auto(k==='W'?(rechts?'westRechts':'west'):k==='WL'?'westLinks':k==='OL'?'ostLinks':k==='O'?(rechts?'ostRechts':'ost'):k==='N'?(rechts?'nordRechts':'nord'):k==='NL'?'nordLinks':k==='SL'?'suedLinks':rechts?'suedRechts':'sued');
+  }
+  for(let i=wartendeRtw.length;i--;){const n=RTWWEG[wartendeRtw[i]];if(spurFrei(WEG[n].spur,62)){auto(n,'rtw');wartendeRtw.splice(i,1)}}
+  // fahren: Abstand zum Vordermann und zur Haltelinie bestimmt das Tempo
+  for(const a of autos){
+    let platz=1e9;
+    for(const b of autos)if(b!==a&&b.w.spur===a.w.spur&&b.s>a.s&&(b.w===a.w||b.s-b.l<({S:775,O:490,W:410,N:405}[a.w.spur]||0)))platz=Math.min(platz,b.s-b.l-a.s-12);
+    if(a.w.ziel)for(const b of autos){const vor=(a.w.l-a.s)-(b.w.l-b.s);if(b.w!==a.w&&b.w.ziel===a.w.ziel&&b.w.l-b.s<a.w.ab&&vor>0)platz=Math.min(platz,vor-b.l-12)}
+    a.w.halt.forEach(([h,signal],i)=>{
+      const d=h-a.s; if(d<-1||a.ok>=i)return;
+      const x=signal();let steht=x==='halt'||(x==='gelb'&&d>a.v*a.v/960);
+      if(x==='gelb'&&!steht)a.ok=i;
+      // nie auf den Gleisen stehen bleiben
+      if(!steht&&signal===gleis&&a.w.spur[0]==='S'){const v=autos.filter(b=>b!==a&&b.w.spur===a.w.spur&&b.s>a.s).sort((p,q)=>p.s-q.s)[0];
+        if(v&&v.s-v.l<158+134+a.l+14&&v.v<120)steht=true}
+      if(steht)platz=Math.min(platz,d);
+    });
+    const vmax=a.w.v&&a.s>(LINIE[a.w.spur]||0)?a.w.v:a.art==='bus'?200:240;
+    const ziel=platz<=.5?0:Math.min(vmax,Math.sqrt(2*380*platz));
+    a.v=ziel<a.v?Math.max(ziel,a.v-900*dt):Math.min(ziel,a.v+170*dt);
+    a.s+=Math.min(a.v*dt,Math.max(0,platz));
+  }
+  autos=autos.filter(a=>a.s-a.l<a.w.l);
+  // Straßenbahn
+  if(z.bahnSchritt===4&&!bahn)bahn={g:z.gleis,x:0,v:200};
+  if(bahn){const frei=z.tram[bahn.g]===3||bahn.x>300,p=frei?1e9:288-bahn.x;
+    const ziel=p<=.5?0:Math.min(270,Math.sqrt(2*150*p));
+    bahn.v=ziel<bahn.v?ziel:Math.min(ziel,bahn.v+130*dt);bahn.x+=bahn.v*dt;if(bahn.x>B+360)bahn=null}
+  // Fußgänger
+  gruenWO=z.wo===2?gruenWO+dt:0;gruenNS=z.ns===2?gruenNS+dt:0;
+  for(const m of leute){
+    const darf=m.wo==='N'||m.wo==='S'?z.ns===2&&gruenNS<2:z.wo===2&&gruenWO<1.2;
+    if(m.x<0){const n=darf?0:-m.platz;m.x=Math.min(m.x+62*dt,Math.max(m.x,n));if(darf&&m.x>=0)m.x=.1}
+    else m.x+=62*dt;
+  }
+  leute=leute.filter(m=>m.x<m.l+46);
+}
+function mensch(wo,seite=Math.random()<.5){
+  const n=leute.filter(m=>m.wo===wo&&m.x<0).length;if(n>5)return;
+  const quer=wo==='N'||wo==='S';
+  leute.push({wo,rueck:!!seite,x:-46,platz:12+(n>>1)*9,l:quer?150:200,q:zufall(9,36),f:LACK[Math.random()*LACK.length|0]});
+}
+
+// ein Schritt der Uhr: 20 ms, genau wie der Arduino seine Taster abfragt
+function schritt(){
+  t+=20;
+  for(const p in los)if(t>=los[p]){kr.pin(+p,1);delete los[p]}
+  z=kr.tick(t);for(let i=0;i<8;i++)if((i>3?z.pr:z.pl)[i%4])pfeilAn[i]=t;
+  verkehr(.02);
+  if(ton)for(const [sig,hz] of [[z.ns,1700],[z.wo,2300]]){const takt=sig===2?250:1000;if(sig&&t%takt<20)piep(hz)}
+}
+function start(){
+  kr=neueKreuzung();t=0;autos=[];leute=[];bahn=null;wartendeRtw=[];pfeilAn.fill(-9999);los={};z=kr.tick(0);
+  rest={W:0,WL:1.2,O:.6,OL:.4,N:.3,NL:1.5,S:.2,SL:.9};
+  for(let i=0;i<2100;i++)schritt(); // gleich kommt die erste Bahn
+}
+function druecke(pin,was,wo,seite){
+  kr.pin(pin,0);los[pin]=t+100;tasteBis=performance.now()+1500;
+  if(was==='fuss'){if(wo){mensch(wo,seite);mensch(wo,seite)}else for(let i=0;i<4;i++)mensch(i%2?'O':'W')}
+  if(was==='bus'&&!autos.some(a=>a.w===WEG.bus&&a.s<=275)&&spurFrei('B',112))auto('bus','bus');
+  if(typeof was==='number'&&z.rtw!==was&&!z.rtwG[was]&&!wartendeRtw.includes(was))wartendeRtw.push(was);
+  if(!lauf)pause();
+}
+function piep(hz){
+  if(!audio||audio.state!=='running')return;
+  const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=hz;g.gain.value=.05;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.05);
+}
+
+// ---- Zeichnen
+const cv=$('karte'),c=cv.getContext('2d');let grund=null,mass=1;
+function kasten(x,y,b,h,r,f){c.fillStyle=f;c.beginPath();c.roundRect(x,y,b,h,r);c.fill()}
+function linie(f,b,...p){c.strokeStyle=f;c.lineWidth=b;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()}
+const DACH=['#fbfbfa','#eeeeec'];
+function haus(x,y,b,h){ // weißes Modellhaus, Licht von links oben
+  c.fillStyle='#8b91884d';c.beginPath();c.moveTo(x+b,y);c.lineTo(x+b+18,y+18);c.lineTo(x+b+18,y+h+18);c.lineTo(x+18,y+h+18);c.lineTo(x,y+h);c.fill();
+  c.fillStyle=DACH[0];c.fillRect(x,y,b,h);c.fillStyle=DACH[1];b>h?c.fillRect(x,y+h/2,b,h/2):c.fillRect(x+b/2,y,b/2,h);
+}
+function baum(x,y,r){
+  for(const [d,q,f] of [[8,r,'#8b91884d'],[0,r,'#aab8a2'],[-r*.2,r*.62,'#b9c5b1']]){c.fillStyle=f;c.beginPath();c.arc(x+d,y+d,q,0,TAU);c.fill()}
+}
+function spurpfeil(x,y,w,...arme){ // weißer Pfeil auf der Fahrbahn, w = Fahrtrichtung
+  c.save();c.translate(x,y);c.rotate(w);c.strokeStyle=c.fillStyle='#e9eaea';c.lineWidth=5;c.lineCap='round';
+  const spitze=(px,py,a)=>{c.save();c.translate(px,py);c.rotate(a);c.beginPath();c.moveTo(13,0);c.lineTo(0,-8);c.lineTo(0,8);c.fill();c.restore()};
+  for(const a of arme){c.beginPath();c.moveTo(-28,0);if(a===0){c.lineTo(8,0);c.stroke();spitze(8,0,0)}else{c.lineTo(-10,0);c.quadraticCurveTo(4,0,4,a*10);c.stroke();spitze(4,a*10,a*Math.PI/2)}}
+  c.restore();
+}
+function strasse(){
+  c.fillStyle='#dfe2da';c.fillRect(0,Y0,B,H);
+  c.fillStyle='#f0f0ed';c.fillRect(275,0,210,1300);c.fillRect(0,370,B,260);
+  for(const h of [[18,140,150,100],[30,268,96,74],[572,150,112,130],[720,150,96,150],[20,745,150,110],[610,690,180,110],[620,850,120,90],[560,1120,170,80]])haus(...h);
+  for(const [x,y,r] of [[205,150,18],[520,215,16],[532,165,12],[190,765,14],[60,905,20],[120,900,15],[205,860,13],[570,800,15],[800,840,20],[780,930,15],[590,920,13],[60,1140,18],[120,1170,14],[785,1150,18]])baum(x,y,r);
+  c.fillStyle='#d3d1ca';c.fillRect(0,990,B,100);
+  c.fillStyle='#bab7ae';for(let x=6;x<B;x+=18)for(const y of [1000,1046])c.fillRect(x,y,7,34);
+  c.fillStyle='#5b5f63';c.fillRect(305,0,150,1300);c.fillRect(0,400,B,200);
+  for(const y of [1005,1029,1051,1075])linie('#8a8e91',3,[0,y],[B,y]);
+  const W='#e9eaea';c.setLineDash([24,18]);
+  for(const p of [[[355,120],[355,275]],[[355,725],[355,960]],[[405,725],[405,960]],[[355,1120],[355,1240]],[[405,1120],[405,1240]],[[0,500],[190,500]],[[570,450],[B,450]],[[570,550],[B,550]]])linie(W,2.5,...p);
+  c.setLineDash([]);
+  linie(W,2.5,[405,120],[405,283]);linie(W,2.5,[0,450],[193,450]);linie(W,2.5,[570,500],[B,500]);linie(W,5,[0,550],[193,550]);
+  for(const p of [[[305,283],[405,283]],[[355,716],[455,716]],[[193,450],[193,600]],[[566,400],[566,500]],[[305,966],[355,966]],[[355,1114],[455,1114]]])linie(W,7,...p);
+  const V=Math.PI/2;
+  spurpfeil(330,205,V,0,1);spurpfeil(380,205,V,-1);spurpfeil(430,800,-V,0,1);spurpfeil(380,800,-V,-1);
+  spurpfeil(120,525,0,0,1);spurpfeil(120,475,0,-1);spurpfeil(640,425,2*V,0,1);spurpfeil(640,475,2*V,-1);
+  c.fillStyle='#f4f4f2';for(let x=311;x<450;x+=24)for(const y of [300,655])c.fillRect(x,y,13,45);
+  for(let y=406;y<595;y+=24)for(const x of [210,505])c.fillRect(x,y,45,13);
+  c.font='600 20px "Hanken Grotesk",sans-serif';c.fillText('BUS',24,582);
+}
+function bauen(){
+  const b=cv.clientWidth,d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(b*d);cv.height=Math.round(b*d*H/B);mass=cv.width/B;
+  c.setTransform(mass,0,0,mass,0,-Y0*mass);strasse();
+  grund=document.createElement('canvas');grund.width=cv.width;grund.height=cv.height;grund.getContext('2d').drawImage(cv,0,0);
+}
+function lampe(x,y,an,f,r=11){
+  if(an){const g=c.createRadialGradient(x,y,r*.6,x,y,r*2.6);g.addColorStop(0,f+'aa');g.addColorStop(1,f+'00');c.fillStyle=g;c.beginPath();c.arc(x,y,r*2.6,0,TAU);c.fill()}
+  c.fillStyle=an?f:'#3b4047';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+}
+function pfeil(x,y,dx,dy,an){
+  if(an)lampe(x,y,true,FARBE.gruen,12);
+  c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.fillStyle=an?'#07310f':'#5c636c';
+  c.beginPath();[[-8,-2.5],[1,-2.5],[1,-7],[9,0],[1,7],[1,2.5],[-8,2.5]].forEach(p=>c.lineTo(...p));c.fill();c.restore();
+}
+const KAS='#1a1c1e';
+function weiss(x,y,s){ // Halt: Balken quer, erwarten: Punkt, frei: Balken hoch
+  kasten(x-15,y-45,30,90,7,KAS);
+  [1,2,3].forEach((n,i)=>{const yy=y-30+i*30,an=s===n;if(an)lampe(x,yy,true,FARBE.weiss,3);c.fillStyle=an?'#fff':'#4a5058';
+    if(n===1)c.fillRect(x-10,yy-3,20,6);if(n===2){c.beginPath();c.arc(x,yy,5,0,TAU);c.fill()}if(n===3)c.fillRect(x-3,yy-10,6,20)});
+}
+function ampeln(){
+  const K=[[[265,225],[265,195],[265,165]],[[640,360],[670,360],[700,360]],[[495,775],[495,805],[495,835]],[[85,640],[55,640],[25,640]]];
+  K.forEach((l,r)=>{const s=z.kfz[r],x=Math.min(...l.map(p=>p[0]))-15,y=Math.min(...l.map(p=>p[1]))-15;kasten(x,y,r%2?90:30,r%2?30:90,7,KAS);
+    lampe(...l[0],s===1||s===2,FARBE.rot);lampe(...l[1],s===2||s===4,FARBE.gelb);lampe(...l[2],s===3,FARBE.gruen)});
+  kasten(235,247,60,30,7,KAS);pfeil(250,262,-1,0,z.pr[0]);pfeil(280,262,1,0,z.pl[0]);
+  kasten(720,330,30,60,7,KAS);pfeil(735,345,0,-1,z.pr[1]);pfeil(735,375,0,1,z.pl[1]);
+  kasten(465,857,60,30,7,KAS);pfeil(480,872,-1,0,z.pl[2]);pfeil(510,872,1,0,z.pr[2]);
+  kasten(105,610,30,60,7,KAS);pfeil(120,625,0,-1,z.pl[3]);pfeil(120,655,0,1,z.pr[3]);
+  for(const y of [322,678]){kasten(248,y-13,54,26,7,KAS);lampe(262,y,z.ns===1,FARBE.rot,10);lampe(288,y,z.ns===2,FARBE.gruen,10);
+    kasten(458,y-13,54,26,7,KAS);lampe(472,y,z.ns===2,FARBE.gruen,10);lampe(498,y,z.ns===1,FARBE.rot,10)}
+  for(const x of [232,527]){kasten(x-13,343,26,54,7,KAS);lampe(x,357,z.wo===1,FARBE.rot,10);lampe(x,383,z.wo===2,FARBE.gruen,10);
+    kasten(x-13,603,26,54,7,KAS);lampe(x,617,z.wo===2,FARBE.gruen,10);lampe(x,643,z.wo===1,FARBE.rot,10)}
+  weiss(175,655,z.bus);weiss(540,955,z.tram[1]);weiss(225,1125,z.tram[0]);
+  for(const [x,y] of [[270,872],[490,1118]]){
+    for(const [f,b] of [['#c62828',12],['#fff',7]]){linie(f,b,[x-17,y-17],[x+17,y+17]);linie(f,b,[x+17,y-17],[x-17,y+17])}
+    kasten(x-14,y+24,28,56,7,KAS);lampe(x,y+38,z.licht===2,FARBE.rot);lampe(x,y+66,z.licht===1,FARBE.gelb)}
+}
+function wagen(a){
+  const v=ort(a.w,a.s-4),h=ort(a.w,a.s-a.l+4),w=Math.atan2(v[1]-h[1],v[0]-h[0]),l=a.l,b=a.b;
+  c.save();c.translate((v[0]+h[0])/2,(v[1]+h[1])/2);
+  c.save();c.translate(3,3);c.rotate(w);kasten(-l/2,-b/2,l,b,7,'#0003');c.restore();c.rotate(w);
+  if(dunkel>.3)for(const y of [-b/3,b/3]){const g=c.createLinearGradient(l/2,0,l/2+75,0);g.addColorStop(0,'#fff3c0aa');g.addColorStop(1,'#fff3c000');c.fillStyle=g;c.beginPath();c.moveTo(l/2,y-3);c.lineTo(l/2+75,y-15);c.lineTo(l/2+75,y+15);c.lineTo(l/2,y+3);c.fill()}
+  if(a.art==='pkw'){kasten(-l/2,-b/2,l,b,7,a.f);kasten(-l*.3,-b*.39,l*.56,b*.78,5,'#2a2e32');kasten(-l*.2,-b*.36,l*.32,b*.72,3,a.f)}
+  else if(a.art==='bus'){kasten(-l/2,-b/2,l,b,6,'#2f5f9e');kasten(l/2-9,-b*.4,6,b*.8,2,'#dfe6ee');for(let i=0;i<3;i++)kasten(-l/2+12+i*30,-7,20,14,3,'#4a77b2')}
+  else{kasten(-l/2,-b/2,l,b,5,'#fff');c.fillStyle='#e5352b';c.fillRect(-l/2+2,-b/2+2,l-20,4);c.fillRect(-l/2+2,b/2-6,l-20,4);kasten(l/2-15,-b*.4,7,b*.8,2,'#20262e');
+    c.fillRect(-18,-2,14,4);c.fillRect(-13,-7,4,14);const an=t%500<250;lampe(l/2-22,an?-7:7,true,'#2b7bff',4)}
+  if(a.art==='pkw'||a.art==='bus'){c.fillStyle=a.v<20?'#ff2d20':'#a3241c';c.fillRect(-l/2,-b/2+3,3,5);c.fillRect(-l/2,b/2-8,3,5)}
+  c.restore();
+}
+function mal(){
+  c.setTransform(1,0,0,1,0,0);c.drawImage(grund,0,0);c.setTransform(mass,0,0,mass,0,-Y0*mass);
+  if(dunkel>0){c.fillStyle=`rgba(16,20,30,${dunkel*.66})`;c.fillRect(0,Y0,B,H)}
+  for(const m of leute){
+    let x=m.rueck?m.l-m.x:m.x,p=m.wo==='N'?[305+x,300+m.q]:m.wo==='S'?[305+x,655+m.q]:m.wo==='W'?[210+m.q,400+x]:[505+m.q,400+x];
+    c.fillStyle='#0004';c.beginPath();c.ellipse(p[0]+3,p[1]+4,8,7,0,0,TAU);c.fill();c.fillStyle=m.f;c.beginPath();c.ellipse(p[0],p[1],m.wo==='N'||m.wo==='S'?5:8,m.wo==='N'||m.wo==='S'?8:5,0,0,TAU);c.fill();c.fillStyle='#5a3b26';c.beginPath();c.arc(p[0],p[1],4.2,0,TAU);c.fill();
+  }
+  for(const a of autos)wagen(a);
+  if(bahn){const L=330,links=bahn.g===0,x=links?bahn.x-L:B-bahn.x,y=links?1063:1017;
+    kasten(x+5,y-11,L,34,9,'#0004');kasten(x,y-17,L,34,9,'#e4b63a');c.fillStyle='#1b1d21';c.fillRect(x+L/2-3,y-17,6,34);
+    for(let i=0;i<10;i++)if(i!==5)kasten(x+14+i*31,y-9,21,18,4,'#f3ecd6')}
+  ampeln();
+  c.font='500 19px "Hanken Grotesk",sans-serif';c.textAlign='center';c.fillStyle=dunkel>.5?'#c9ccd0':'#62666a';
+  for(const [s,x,y] of [['Nord',500,146],['Ost',806,391],['West',34,391],['Süd',262,1228]])c.fillText(s,x,y);
+  c.textAlign='left';
+}
+
+// ---- Text für Menschen
+function satz(){
+  const b=z.bahnSchritt,g=z.kfz;
+  if(z.modus===4){const x=['','Gleich kommt die Bahn. Die Kreuzung schaltet um.',g[2]===3?'Süd hat Grün, damit kein Auto auf den Gleisen stehen bleibt.':'Gleich kommt die Bahn. Alle warten.','Gelb am Bahnübergang: Bitte anhalten.','Rot am Bahnübergang. Gleich darf die Bahn fahren.'][b];
+    return x+(z.rtw!==4?' Sogar der Rettungswagen muss warten.':'')}
+  if(z.modus===3)return g[z.rtw]===3?`Rettungswagen aus ${NAME[z.rtw]}: Nur er hat Grün, alle anderen warten.`:`Rettungswagen aus ${NAME[z.rtw]}! Die Kreuzung macht ihm den Weg frei.`;
+  if(z.modus===2&&!blinkt())return 'Es wird Nacht. Erst halten alle an, dann blinkt es gelb.';
+  if(z.modus===2)return b?'Nacht: Die Ampeln blinken gelb. Der Bahnübergang arbeitet trotzdem.':'Nacht: Die Ampeln blinken nur gelb. Der gelbe Taster weckt sie wieder.';
+  if([0,1,5].includes(z.modus)&&!z.phaseLohntSich)return 'Für diese Phase reicht die Zeit nicht mehr. Gleich kommt die nächste.';
+  if(z.modus===5){const an=z.pl.some(Boolean)||z.pr.some(Boolean);return !an?'Alle halten an. Gleich dürfen die Abbieger.':z.pl[0]?'Grüne Pfeile: Nord und Süd biegen links ab, West und Ost rechts.':'Grüne Pfeile: West und Ost biegen links ab, Nord und Süd rechts.'}
+  if(z.modus===1){if(g[0]===3)return z.wo===2?'Nord und Süd fahren, daneben gehen die Fußgänger.':'Nord und Süd haben Grün, West und Ost warten.';
+    return z.wo===2?'Grün für Fußgänger. Sie gehen eine Sekunde vor den Autos los.':'Es wird umgeschaltet. Gleich sind Nord und Süd dran.'}
+  if(z.bus===3)return g[3]===3?'Der Bus fährt.':'Der Bus darf 3 Sekunden vor den Autos los.';
+  if(g[3]!==3&&g[1]!==3&&z.ns===2)return 'Grün für Fußgänger. Sie gehen eine Sekunde vor den Autos los.';
+  if(g[3]!==3||g[1]!==3)return 'Es wird umgeschaltet. Gleich sind West und Ost dran.';
+  if(b)return 'Die Bahn kreuzt nur den Süden. West und Ost fahren weiter.';
+  if(z.anf)return 'Der Druck ist gemerkt. Die Fußgänger kommen gleich dran.';
+  if(z.ns===2)return 'West und Ost fahren, daneben gehen die Fußgänger.';
+  if(z.anfNS)return 'Der Druck ist gemerkt. Die Fußgänger kommen gleich dran.';
+  return 'West und Ost haben Grün, Nord und Süd warten.';
+}
+const setze=(e,x)=>{if(e.textContent!==x)e.textContent=x};
+// Ablaufdiagramm wie in der README: Mitte x, Mitte y, Breite, Höhe, Titel. "raute" ist eine Frage.
+const BLOCK={1:[200,24,190,44,'1 Taster merken'],2:[200,92,190,44,'2 Bahnübergang'],3:[200,172,250,72,'3 Was ist am wichtigsten?','raute'],
+  a:[40,264,74,52,'4a Bahn'],b:[120,264,74,52,'4b RTW'],c:[200,264,74,52,'4c Nacht'],d:[280,264,74,52,'4d Fahren'],e:[360,264,74,52,'4e Abbiegen'],
+  5:[200,338,190,44,'5 Pfeile und Bus'],6:[200,408,170,60,'6 Sicher?','raute'],7:[200,476,190,44,'7 Lampen schalten'],f:[352,408,90,44,'Alles Rot']};
+const AST='ddcbae'; // Modus 0 bis 5: West-Ost, Nord-Süd, Nacht, RTW, Bahn, Abbiegen
+{
+  let h='<path class="w" d="M200 46V70M200 114V136M200 360V378M200 438V454M105 476H-8V24H105"/><path class="w" id="wf" d="M285 408H307M352 430V476H295"/>';
+  for(const k of 'abcde'){const x=BLOCK[k][0];h+=`<path class="w" id="w${k}" d="M200 208V222H${x}V238M${x} 290V304H200V316"/>`}
+  h+='<path class="w an" id="wan"/>';
+  for(const [k,[x,y,b,hh,n,art]] of Object.entries(BLOCK))h+=`<g class="k" id="b${k}">${art?`<path d="M${x-b/2} ${y}L${x} ${y-hh/2}L${x+b/2} ${y}L${x} ${y+hh/2}Z"/>`:`<rect x="${x-b/2}" y="${y-hh/2}" width="${b}" height="${hh}" rx="7"/>`}<text x="${x}" y="${k==='3'?y+5:y-2}">${n}</text><text class="d" id="i${k}" x="${x}" y="${y+15}"></text></g>`;
+  $('plan').innerHTML=h+'<circle id="punkt" r="7"/>';
+}
+let runde=0,tasteBis=0,wahlBis=0,letzterModus=0;
+// Der Punkt steht kurz an jedem Block und wandert dann zum nächsten.
+function plan(dt){
+  if(lauf)runde=(runde+dt/650)%7;
+  if(z.modus!==letzterModus){letzterModus=z.modus;wahlBis=performance.now()+1500}
+  const ast=AST[z.modus],folge=['1','2','3',ast,'5','6','7'],i=runde|0,u=Math.max(0,(runde%1-.55)/.45),jetzt=performance.now();
+  const wartet={a:false,b:z.modus!==3&&(z.rtw!==4||z.rtwG.some(Boolean)),c:z.nacht&&z.modus!==2,d:z.anf||z.anfNS,e:false};
+  const pf=z.pl.some(Boolean)||z.pr.some(Boolean);
+  const an={1:jetzt<tasteBis,2:z.bahnSchritt>0,3:jetzt<wahlBis,5:pf||z.bus===3,[ast]:true};
+  for(const k in BLOCK)$('b'+k).setAttribute('class','k'+(an[k]?' an':'')+(wartet[k]&&!an[k]?' gem':'')+(k===folge[i]?' da':'')+(k==='f'&&z.fs?' rot':''));
+  $('wan').setAttribute('d',$('w'+ast).getAttribute('d'));
+  const text={1:jetzt<tasteBis?'gedrückt!':'niemand drückt',2:z.bahnSchritt?`Schritt ${z.bahnSchritt} von 7`:'wartet auf die Uhr',3:'',
+    5:pf?'Pfeile an':z.bus===3?'Bus fährt':'nichts zu tun',6:z.fs?'nein':'ja',7:'LEDs, Display, Buzzer',f:'nur im Notfall'};
+  for(const k of 'abcde')text[k]=k===ast?(k==='d'?(z.modus?'Nord‑Süd':'West‑Ost'):k==='e'?(z.phase===2?'nach W‑O':'nach N‑S'):k==='a'?`Schritt ${z.bahnSchritt}`:'aktiv'):wartet[k]?'gemerkt':'';
+  for(const k in BLOCK)setze($('i'+k),text[k]);
+  // Weg des Punktes von Block zu Block
+  const am=k=>[BLOCK[k][0],BLOCK[k][1]+BLOCK[k][3]/2],oben=k=>[BLOCK[k][0],BLOCK[k][1]-BLOCK[k][3]/2];
+  const a=am(folge[i]);let w;
+  if(i===6)w=[[105,476],[-8,476],[-8,24],[105,24]];
+  else{const b=oben(folge[i+1]),m=a[0]!==b[0]?(i===2?222:304):0;w=m?[a,[a[0],m],[b[0],m],b]:[a,b]}
+  const l=w.slice(1).map((p,n)=>Math.hypot(p[0]-w[n][0],p[1]-w[n][1]));let d=u*l.reduce((x,y)=>x+y),n=0;while(n<l.length-1&&d>l[n])d-=l[n++];
+  const q=l[n]?d/l[n]:0;$('punkt').setAttribute('cx',w[n][0]+(w[n+1][0]-w[n][0])*q);$('punkt').setAttribute('cy',w[n][1]+(w[n+1][1]-w[n][1])*q);
+}
+function lcdZeile(n,sig,s){return (n+(s>=0?(sig!==1?' Rot in ':s<10?' Gruen in ':'Gruen in ')+s+'s':'')).padEnd(16).slice(0,16)}
+function anzeigen(){
+  setze($('satz'),satz());
+  setze($('lcd'),lcdZeile('N/S:',z.ns,z.cNS)+'\n'+lcdZeile('W/O:',z.wo,z.cWO));
+  const r=Math.ceil((60000-(t-z.bahnStart))/1000);
+  setze($('bahntext'),z.bahnSchritt?`Die Bahn ist dran (Schritt ${z.bahnSchritt} von 7)`:`Nächste Bahn in ${Math.max(0,r)} s`);
+  $('bahnbalken').style.width=Math.min(100,(t-z.bahnStart)/600)+'%';
+  const ruf=z.anf;
+  for(const [wo,seite] of RUF)$('ruf'+wo+seite).classList.toggle('an','NS'.includes(wo)?z.anfNS:ruf);
+  const an={55:z.nacht,60:z.busAn||z.bus===3,56:0,57:1,58:2,59:3};
+  for(const k in an)$('k'+k).classList.toggle('an',k>55&&k<60?z.rtw===an[k]||!!z.rtwG[an[k]]:!!an[k]);
+}
+
+// ---- Knöpfe
+const KNOPF=[['t1','nacht',55,'#15171a','Nacht'],['t1','bus',60,'#1668d9','Bus'],
+  ['t2',0,56,'#d9261c','Nord'],['t2',1,57,'#d9261c','Ost'],['t2',2,58,'#d9261c','Süd'],['t2',3,59,'#d9261c','West']];
+for(const [wo,was,pin,f,n] of KNOPF){const b=document.createElement('button');b.id='k'+pin;b.innerHTML=`<i style="--f:${f}"></i><span>${n}</span>`;b.onclick=()=>druecke(pin,was);if(typeof was==='number')b.setAttribute('aria-label','Rettungswagen aus '+NAME[was]);$(wo).append(b)}
+// Auf jeder Straßenseite jedes Überwegs ein Knopf, West/Ost und Nord/Süd haben je einen Eingang (E15)
+const RUF=[['N',0,'Nord, Westseite',226,303],['N',1,'Nord, Ostseite',535,303],['O',0,'Ost, Nordseite',566,380],['O',1,'Ost, Südseite',566,621],
+  ['S',1,'Süd, Ostseite',535,698],['S',0,'Süd, Westseite',226,700],['W',1,'West, Südseite',204,624],['W',0,'West, Nordseite',194,380]];
+RUF.forEach(([wo,seite,n,x,y])=>{const b=document.createElement('button');b.id='ruf'+wo+seite;b.className='ruf';b.innerHTML='<i></i>';b.title='Fußgängerknopf '+n;b.setAttribute('aria-label',b.title);b.style.left=x/B*100+'%';b.style.top=(y-Y0)/H*100+'%';b.onclick=()=>druecke('NS'.includes(wo)?61:54,'fuss',wo,seite);$('bild').insertBefore(b,$('play'))});
+function pause(){lauf=!lauf;$('pause').textContent=lauf?'Pause':'Weiter';$('play').hidden=lauf}
+$('pause').onclick=$('play').onclick=pause;
+$('tempo').onclick=()=>{tempo=tempo===4?1:tempo*2;$('tempo').textContent=`Tempo ${tempo}×`};
+$('ton').onclick=()=>{ton=!ton;$('ton').setAttribute('aria-pressed',ton);try{audio??=new AudioContext();audio.resume()}catch{}};
+$('vor').onclick=()=>{const x=ton;ton=false;for(let i=0;i<6000&&(z.bahnSchritt>0||60000-(t-z.bahnStart)>3000);i++)schritt();ton=x;if(!lauf)pause()};
+
+let alt=0,uebrig=0;
+function bild(jetzt){
+  const dt=Math.min(100,jetzt-alt);alt=jetzt;
+  if(lauf){uebrig+=dt*tempo;while(uebrig>=20){schritt();uebrig-=20}
+    dunkel+=((z.modus===2||z.nacht?1:0)-dunkel)*Math.min(1,dt/350);if(dunkel<.01)dunkel=0}
+  mal();anzeigen();plan(dt);requestAnimationFrame(bild);
+}
+start();bauen();new ResizeObserver(bauen).observe(cv);document.fonts?.ready.then(bauen);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)pause();
+window.demo={schritt,druecke,start,stand:()=>({z,t,autos,leute,bahn}),ort};
+requestAnimationFrame(bild);
+}
+</script></body></html>

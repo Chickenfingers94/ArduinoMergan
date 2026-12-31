@@ -5,7 +5,7 @@
 #pragma once
 #include "config.h"
 #include "zustand.h"
-#include "fussgaenger.h"
+#include "fahrplan.h"
 
 // Darf der Bus jetzt los?
 bool busDarfFahren() {
@@ -13,22 +13,21 @@ bool busDarfFahren() {
   if (busVorlauf && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {
     return true;
   }
-  // Sonst nur, wenn West Grün hat und es noch lange genug bleibt.
-  bool westBleibtGruen = (modus == MODUS_GRUND)
-                      || (modus == MODUS_FUSSGAENGER && schritt == FUSS_ANZAHL_SCHRITTE - 1);
-  return kfz[WEST] == KFZ_GRUEN && westBleibtGruen;
+  // Sonst nur, wenn West Grün hat und behält.
+  return kfz[WEST] == KFZ_GRUEN && modus == MODUS_WESTOST;
 }
 
 // Neues Signal zeigen und die Stoppuhr starten.
 void busWechseln(WeissSignal signal) {
   busSignal = signal;
-  busStart = millis();
+  busStart = uhrzeit;
 }
 
 void busAblauf() {
-  // Nacht: Busampel aus. Der Bus bleibt aber gemerkt (E17).
+  // Nacht: Erst Halt, dann Busampel aus. Der Bus bleibt aber gemerkt (E17).
   if (modus == MODUS_NACHT) {
-    busSignal = WEISS_AUS;
+    busSignal = WEISS_HALT;
+    if (zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) busSignal = WEISS_AUS;
     return;
   }
   // Rettungswagen: Da wartet sogar der Bus.
@@ -37,7 +36,7 @@ void busAblauf() {
     return;
   }
 
-  // Bus fährt. Nach 5 s ist Schluss, oder früher, wenn die Bahn kommt.
+  // Bus fährt. Nach 5 s ist Schluss.
   if (busSignal == WEISS_FREI) {
     if (zeitUm(busStart, ZEIT_BUS_FREI) || !busDarfFahren()) {
       busWechseln(WEISS_ERWARTEN);
@@ -45,9 +44,9 @@ void busAblauf() {
   } else if (busSignal == WEISS_ERWARTEN) {  // gleich ist Halt
     if (zeitUm(busStart, ZEIT_BUS_ERWARTEN)) {
       busWechseln(WEISS_HALT);
-      busVorlauf = false;  // der Bus ist durch
     }
-  } else if (busAngemeldet && busDarfFahren()) {  // ein Bus wartet und darf los
+  } else if (busAngemeldet && busDarfFahren() && phasenRest() >= ZEIT_BUS_FREI) {
+    // Ein Bus wartet, darf los und schafft seine 5 s noch in dieser Phase.
     busAngemeldet = false;
     busWechseln(WEISS_FREI);
   } else {

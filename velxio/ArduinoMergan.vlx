@@ -22,67 +22,67 @@
   "group-mega": [
    {
     "name": "ArduinoMergan.ino",
-    "content": "// ArduinoMergan: Ampelsteuerung einer Kreuzung (LF7, ITS25-1)\n// Hier geht alles los. loop() rennt immer wieder von oben nach unten durch.\n// Die Nummern passen zum Diagramm in der README.\n\n// Die Reihenfolge ist wichtig: Eine Datei kennt nur die Dateien über ihr.\n#include \"config.h\"\n#include \"typen.h\"\n#include \"zustand.h\"\n#include \"ausgaben.h\"\n#include \"eingaben.h\"\n#include \"kfz.h\"\n#include \"fussgaenger.h\"\n#include \"nacht_rtw.h\"\n#include \"bahn.h\"\n#include \"supervisor.h\"\n#include \"pfeile.h\"\n#include \"bus.h\"\n#include \"sicherheit.h\"\n#include \"anzeige.h\"\n#include \"akustik.h\"\n\n// Läuft einmal beim Einschalten.\nvoid setup() {\n  pinsEinrichten();\n  anzeigeStarten();\n}\n\n// Läuft danach in Dauerschleife, richtig oft pro Sekunde. Pause gibt es nicht, lol.\nvoid loop() {\n  eingabenLesen();    // 1 Welcher Taster wurde gedrückt?\n  bahnAblauf();       // 2 Kommt die Bahn?\n  modusBestimmen();   // 3 Was ist gerade am wichtigsten?\n  modusAusfuehren();  // 4 Was sollen die Ampeln zeigen?\n  pfeileBerechnen();  // 5 Welche Pfeile sollen leuchten?\n  busAblauf();        // 5 Darf der Bus fahren?\n\n  if (!sollbildIstSicher()) {  // 6 Baut gleich jemand einen Unfall?\n    failsafe();                // Dann lieber alles Rot, sicher ist sicher.\n  }\n\n  ausgabenSchreiben();     // 7 Jetzt erst gehen die LEDs an\n  anzeigeAktualisieren();  // 7 Display\n  akustikAblauf();         // 7 Buzzer\n}\n"
+    "content": "// ArduinoMergan: Ampelsteuerung einer Kreuzung (LF7, ITS25-1)\n// Hier geht alles los. loop() rennt immer wieder von oben nach unten durch.\n// Die Nummern passen zum Diagramm in der README.\n\n// Die Reihenfolge ist wichtig: Eine Datei kennt nur die Dateien über ihr.\n#include \"config.h\"\n#include \"typen.h\"\n#include \"zustand.h\"\n#include \"ausgaben.h\"\n#include \"eingaben.h\"\n#include \"kfz.h\"\n#include \"fahrplan.h\"\n#include \"nacht_rtw.h\"\n#include \"bahn.h\"\n#include \"pfeile.h\"\n#include \"supervisor.h\"\n#include \"bus.h\"\n#include \"sicherheit.h\"\n#include \"anzeige.h\"\n#include \"akustik.h\"\n\n// Läuft einmal beim Einschalten.\nvoid setup() {\n  pinsEinrichten();\n  ausgabenSchreiben();  // erstmal alles Rot, das Display braucht kurz\n  anzeigeStarten();\n\n  // Wir tun so, als wäre die Bahn gerade durch. Dann ist West-Ost dran (E1).\n  uhrzeit = millis();\n  schrittStart = uhrzeit;\n  minutenStart = uhrzeit - PLAN_ENDE[MODUS_BAHN];\n}\n\n// Läuft danach in Dauerschleife, richtig oft pro Sekunde. Pause gibt es nicht, lol.\nvoid loop() {\n  uhrzeit = millis();  // einmal auf die Uhr schauen\n\n  eingabenLesen();    // 1 Welcher Taster wurde gedrückt?\n  bahnAblauf();       // 2 Kommt die Bahn?\n  modusBestimmen();   // 3 Was ist gerade am wichtigsten?\n  modusAusfuehren();  // 4 Was sollen die Ampeln zeigen?\n  pfeileBerechnen();  // 5 Welche Pfeile sollen leuchten?\n  busAblauf();        // 5 Darf der Bus fahren?\n\n  if (!sollbildIstSicher()) {  // 6 Baut gleich jemand einen Unfall?\n    failsafe();                // Dann lieber alles Rot, sicher ist sicher.\n  }\n\n  ausgabenSchreiben();     // 7 Jetzt erst gehen die LEDs an\n  anzeigeAktualisieren();  // 7 Display\n  akustikAblauf();         // 7 Buzzer\n}\n"
    },
    {
     "name": "akustik.h",
-    "content": "// Block 7: Buzzer für blinde Menschen\n// Langsames Ticken: warten. Schnelles Ticken: rüber da.\n// Anforderungen: A2.12 bis A2.15\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// Lässt einen Buzzer passend zur Ampel ticken.\nvoid buzzerTakten(byte pin, FussSignal signal) {\n  if (signal == FUSS_AUS) {\n    digitalWrite(pin, LOW);  // nachts Ruhe, die Nachbarn schlafen\n    return;\n  }\n\n  unsigned long takt = TAKT_AKUSTIK_ROT;\n  if (signal == FUSS_GRUEN) {\n    takt = TAKT_AKUSTIK_GRUEN;\n  }\n\n  // Am Anfang jedes Takts ist der Ton 50 ms an, dann ist Pause.\n  bool tonAn = (millis() % takt) < DAUER_TON;\n  digitalWrite(pin, tonAn);\n}\n\nvoid akustikAblauf() {\n  buzzerTakten(PIN_BUZZER_NS, fussNS);\n  buzzerTakten(PIN_BUZZER_WO, fussWO);\n}\n"
+    "content": "// Block 7: Buzzer für blinde Menschen\n// Langsames Ticken: warten. Schnelles Ticken: rüber da.\n// Anforderungen: A2.12 bis A2.15\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// Lässt einen Buzzer passend zur Ampel ticken.\nvoid buzzerTakten(byte pin, FussSignal signal) {\n  if (signal == FUSS_AUS || (nachtAktiv && signal != FUSS_GRUEN)) {\n    digitalWrite(pin, LOW);  // nachts Ruhe. Nur wer noch rübergeht, hört es zu Ende\n    return;\n  }\n\n  unsigned long takt = TAKT_AKUSTIK_ROT;\n  if (signal == FUSS_GRUEN) {\n    takt = TAKT_AKUSTIK_GRUEN;\n  }\n\n  // Am Anfang jedes Takts ist der Ton 50 ms an, dann ist Pause.\n  bool tonAn = (uhrzeit % takt) < DAUER_TON;\n  digitalWrite(pin, tonAn);\n}\n\nvoid akustikAblauf() {\n  buzzerTakten(PIN_BUZZER_NS, fussNS);\n  buzzerTakten(PIN_BUZZER_WO, fussWO);\n}\n"
    },
    {
     "name": "anzeige.h",
-    "content": "// Block 7: Display\n// Sagt den Fußgängern, wie lange sie noch rumstehen.\n// Zeile 1 ist für Nord und Süd, Zeile 2 für West und Ost.\n// Anforderungen: A2.8 bis A2.11\n#pragma once\n#include <LiquidCrystal_I2C.h>\n#include \"config.h\"\n#include \"zustand.h\"\n\nLiquidCrystal_I2C lcd(LCD_ADRESSE, 16, 2);\n\n// Läuft einmal beim Start.\nvoid anzeigeStarten() {\n  lcd.init();\n  lcd.backlight();\n}\n\n// Schreibt eine Zeile, zum Beispiel \"W/O: Gruen in 6s\".\n// Bei zweistelligen Zahlen fehlt das s, weil nur 16 Zeichen passen.\nvoid zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {\n  lcd.setCursor(0, zeile);\n  if (zeile == 0) lcd.print(\"N/S:\");\n  else            lcd.print(\"W/O:\");\n\n  if (sekunden >= 0) {  // bei -1 keine Zeit\n    if (signal == FUSS_ROT) lcd.print(\" Gruen in \");\n    else                    lcd.print(\" Rot in \");\n    lcd.print(sekunden);\n    lcd.print(\"s\");\n  }\n  lcd.print(\"            \");  // alte Reste wegputzen\n}\n\n// Das steht gerade auf dem Display. -2 heißt: noch nichts.\nint angezeigtNS = -2;\nint angezeigtWO = -2;\nFussSignal signalNS = FUSS_AUS;\nFussSignal signalWO = FUSS_AUS;\n\nvoid anzeigeAktualisieren() {\n  // Nur neu schreiben, wenn sich etwas ändert. Sonst flackert es wie blöd.\n  if (countdownNS != angezeigtNS || fussNS != signalNS) {\n    zeileSchreiben(0, fussNS, countdownNS);\n    angezeigtNS = countdownNS;\n    signalNS = fussNS;\n  }\n  if (countdownWO != angezeigtWO || fussWO != signalWO) {\n    zeileSchreiben(1, fussWO, countdownWO);\n    angezeigtWO = countdownWO;\n    signalWO = fussWO;\n  }\n}\n"
+    "content": "// Block 7: Display\n// Sagt den Fußgängern, wie lange sie noch rumstehen.\n// Zeile 1 ist für Nord und Süd, Zeile 2 für West und Ost.\n// Anforderungen: A2.8 bis A2.11\n#pragma once\n#include <LiquidCrystal_I2C.h>\n#include \"config.h\"\n#include \"zustand.h\"\n\nLiquidCrystal_I2C lcd(LCD_ADRESSE, 16, 2);\n\n// Läuft einmal beim Start.\nvoid anzeigeStarten() {\n  lcd.init();\n  lcd.backlight();\n}\n\n// Schreibt eine Zeile, zum Beispiel \"W/O: Gruen in 6s\".\n// Es passen genau 16 Zeichen. Ab 10 s fällt darum bei Gruen ein Leerzeichen weg.\nvoid zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {\n  lcd.setCursor(0, zeile);\n  if (zeile == 0) lcd.print(\"N/S:\");\n  else            lcd.print(\"W/O:\");\n\n  if (sekunden < 0) {\n    lcd.print(\"            \");  // keine Zeit, Rest der Zeile leer\n  } else {\n    if (signal != FUSS_ROT) lcd.print(\" Rot in \");\n    else if (sekunden < 10) lcd.print(\" Gruen in \");\n    else                    lcd.print(\"Gruen in \");\n    lcd.print(sekunden);\n    lcd.print(\"s  \");  // die Leerzeichen putzen alte Reste weg\n  }\n}\n\n// Das steht gerade auf dem Display. -2 heißt: noch nichts.\nint angezeigtNS = -2;\nint angezeigtWO = -2;\nFussSignal signalNS = FUSS_AUS;\nFussSignal signalWO = FUSS_AUS;\n\nvoid anzeigeAktualisieren() {\n  // Nur neu schreiben, wenn sich etwas ändert. Sonst flackert es wie blöd.\n  if (countdownNS != angezeigtNS || fussNS != signalNS) {\n    zeileSchreiben(0, fussNS, countdownNS);\n    angezeigtNS = countdownNS;\n    signalNS = fussNS;\n  }\n  if (countdownWO != angezeigtWO || fussWO != signalWO) {\n    zeileSchreiben(1, fussWO, countdownWO);\n    angezeigtWO = countdownWO;\n    signalWO = fussWO;\n  }\n}\n"
    },
    {
     "name": "ausgaben.h",
-    "content": "// Block 7: Ausgabe\n// Nur diese Datei schaltet LEDs. Sie macht aus dem Wunschzettel echtes Licht.\n// Anforderungen: A1.3\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// Alle LEDs und Buzzer sind Ausgänge.\nvoid ausgaengeEinrichten() {\n  for (byte pin = PIN_BLOCK1_VON; pin <= PIN_BLOCK1_BIS; pin++) {\n    pinMode(pin, OUTPUT);\n  }\n  for (byte pin = PIN_BLOCK2_VON; pin <= PIN_BLOCK2_BIS; pin++) {\n    pinMode(pin, OUTPUT);\n  }\n}\n\n// Alle Taster sind Eingänge. Losgelassen lesen wir HIGH, gedrückt LOW.\nvoid tasterEinrichten() {\n  pinMode(PIN_TASTER_ANFORDERUNG, INPUT_PULLUP);\n  pinMode(PIN_TASTER_NACHT, INPUT_PULLUP);\n  pinMode(PIN_TASTER_BUS, INPUT_PULLUP);\n  for (byte r = 0; r < 4; r++) {\n    pinMode(PIN_TASTER_RTW[r], INPUT_PULLUP);\n  }\n}\n\n// Läuft einmal beim Start.\nvoid pinsEinrichten() {\n  ausgaengeEinrichten();\n  tasterEinrichten();\n}\n\n// Schaltet eine Autoampel. Bei Rot-Gelb leuchten zwei Lampen, crazy.\nvoid kfzAmpelSchreiben(byte richtung) {\n  KfzSignal signal = kfz[richtung];\n\n  bool rot   = (signal == KFZ_ROT  || signal == KFZ_ROTGELB);\n  bool gelb  = (signal == KFZ_GELB || signal == KFZ_ROTGELB);\n  bool gruen = (signal == KFZ_GRUEN);\n\n  digitalWrite(PIN_KFZ_ROT[richtung], rot);\n  digitalWrite(PIN_KFZ_GELB[richtung], gelb);\n  digitalWrite(PIN_KFZ_GRUEN[richtung], gruen);\n}\n\n// Schaltet ein Signal für Bus oder Bahn. Es leuchtet immer nur eine Lampe.\nvoid weissSchreiben(WeissSignal signal, byte pinHalt, byte pinErwarten, byte pinFrei) {\n  digitalWrite(pinHalt,     signal == WEISS_HALT);\n  digitalWrite(pinErwarten, signal == WEISS_ERWARTEN);\n  digitalWrite(pinFrei,     signal == WEISS_FREI);\n}\n\n// Geht den ganzen Wunschzettel durch.\nvoid ausgabenSchreiben() {\n  for (byte r = 0; r < 4; r++) {\n    kfzAmpelSchreiben(r);\n    digitalWrite(PIN_PFEIL_LINKS[r],  pfeilLinks[r]);\n    digitalWrite(PIN_PFEIL_RECHTS[r], pfeilRechts[r]);\n  }\n\n  // Fußgänger\n  digitalWrite(PIN_FUSS_NS_ROT,   fussNS == FUSS_ROT);\n  digitalWrite(PIN_FUSS_NS_GRUEN, fussNS == FUSS_GRUEN);\n  digitalWrite(PIN_FUSS_WO_ROT,   fussWO == FUSS_ROT);\n  digitalWrite(PIN_FUSS_WO_GRUEN, fussWO == FUSS_GRUEN);\n\n  // Bus\n  weissSchreiben(busSignal, PIN_BUS_HALT, PIN_BUS_ERWARTEN, PIN_BUS_FREI);\n\n  // Bahnübergang und Straßenbahn\n  digitalWrite(PIN_BAHN_GELB, bahnLicht == LZ_GELB);\n  digitalWrite(PIN_BAHN_ROT,  bahnLicht == LZ_ROT);\n  for (byte gleis = 0; gleis < 2; gleis++) {\n    weissSchreiben(tramSignal[gleis], PIN_TRAM_HALT[gleis],\n                   PIN_TRAM_ERWARTEN[gleis], PIN_TRAM_FREI[gleis]);\n  }\n}\n"
+    "content": "// Block 7: Ausgabe\n// Nur diese Datei schaltet LEDs. Sie macht aus dem Wunschzettel echtes Licht.\n// Anforderungen: A1.3\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// Alle LEDs und Buzzer sind Ausgänge.\nvoid ausgaengeEinrichten() {\n  for (byte pin = PIN_BLOCK1_VON; pin <= PIN_BLOCK1_BIS; pin++) {\n    pinMode(pin, OUTPUT);\n  }\n  for (byte pin = PIN_BLOCK2_VON; pin <= PIN_BLOCK2_BIS; pin++) {\n    pinMode(pin, OUTPUT);\n  }\n}\n\n// Alle Taster sind Eingänge. Losgelassen lesen wir HIGH, gedrückt LOW.\nvoid tasterEinrichten() {\n  pinMode(PIN_TASTER_FUSS_WO, INPUT_PULLUP);\n  pinMode(PIN_TASTER_FUSS_NS, INPUT_PULLUP);\n  pinMode(PIN_TASTER_NACHT, INPUT_PULLUP);\n  pinMode(PIN_TASTER_BUS, INPUT_PULLUP);\n  for (byte r = 0; r < 4; r++) {\n    pinMode(PIN_TASTER_RTW[r], INPUT_PULLUP);\n  }\n}\n\n// Läuft einmal beim Start.\nvoid pinsEinrichten() {\n  ausgaengeEinrichten();\n  tasterEinrichten();\n}\n\n// Schaltet eine Autoampel. Bei Rot-Gelb leuchten zwei Lampen, crazy.\nvoid kfzAmpelSchreiben(byte richtung) {\n  KfzSignal signal = kfz[richtung];\n\n  bool rot   = (signal == KFZ_ROT  || signal == KFZ_ROTGELB);\n  bool gelb  = (signal == KFZ_GELB || signal == KFZ_ROTGELB);\n  bool gruen = (signal == KFZ_GRUEN);\n\n  digitalWrite(PIN_KFZ_ROT[richtung], rot);\n  digitalWrite(PIN_KFZ_GELB[richtung], gelb);\n  digitalWrite(PIN_KFZ_GRUEN[richtung], gruen);\n}\n\n// Schaltet ein Signal für Bus oder Bahn. Es leuchtet immer nur eine Lampe.\nvoid weissSchreiben(WeissSignal signal, byte pinHalt, byte pinErwarten, byte pinFrei) {\n  digitalWrite(pinHalt,     signal == WEISS_HALT);\n  digitalWrite(pinErwarten, signal == WEISS_ERWARTEN);\n  digitalWrite(pinFrei,     signal == WEISS_FREI);\n}\n\n// Geht den ganzen Wunschzettel durch.\nvoid ausgabenSchreiben() {\n  for (byte r = 0; r < 4; r++) {\n    kfzAmpelSchreiben(r);\n    digitalWrite(PIN_PFEIL_LINKS[r],  pfeilLinks[r]);\n    digitalWrite(PIN_PFEIL_RECHTS[r], pfeilRechts[r]);\n  }\n\n  // Fußgänger\n  digitalWrite(PIN_FUSS_NS_ROT,   fussNS == FUSS_ROT);\n  digitalWrite(PIN_FUSS_NS_GRUEN, fussNS == FUSS_GRUEN);\n  digitalWrite(PIN_FUSS_WO_ROT,   fussWO == FUSS_ROT);\n  digitalWrite(PIN_FUSS_WO_GRUEN, fussWO == FUSS_GRUEN);\n\n  // Bus\n  weissSchreiben(busSignal, PIN_BUS_HALT, PIN_BUS_ERWARTEN, PIN_BUS_FREI);\n\n  // Bahnübergang und Straßenbahn\n  digitalWrite(PIN_BAHN_GELB, bahnLicht == LZ_GELB);\n  digitalWrite(PIN_BAHN_ROT,  bahnLicht == LZ_ROT);\n  for (byte gleis = 0; gleis < 2; gleis++) {\n    weissSchreiben(tramSignal[gleis], PIN_TRAM_HALT[gleis],\n                   PIN_TRAM_ERWARTEN[gleis], PIN_TRAM_FREI[gleis]);\n  }\n}\n"
    },
    {
     "name": "bahn.h",
-    "content": "// Block 2: Bahnübergang (und 4a: Kreuzung räumen)\n// Jede Minute kommt eine Bahn, auch bei Nacht. Der ist alles andere egal.\n// Der Ablauf hat 7 Schritte und steht in Tabelle 3.\n// Anforderungen: B2.1 bis B2.7\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// Welche Lichter gehören zu welchem Schritt?\nvoid bahnSignaleSetzen() {\n  bahnLicht = LZ_AUS;\n  if (bahnSchritt == 3) bahnLicht = LZ_GELB;\n  if (bahnSchritt >= 4) bahnLicht = LZ_ROT;\n\n  // Erst zeigen beide Gleise Halt. Dann darf nur das richtige fahren.\n  tramSignal[0] = WEISS_HALT;\n  tramSignal[1] = WEISS_HALT;\n  if (bahnSchritt == 5) tramSignal[bahnGleis] = WEISS_FREI;\n  if (bahnSchritt == 6) tramSignal[bahnGleis] = WEISS_ERWARTEN;\n}\n\n// Zählt die Schritte weiter.\nvoid bahnAblauf() {\n  if (bahnSchritt == 0) {\n    // Eine Minute um? Dann kommt die nächste Bahn.\n    if (zeitUm(bahnZyklusStart, ZEIT_BAHN_TAKT)) {\n      bahnZyklusStart = millis();\n      bahnSchritt = 1;\n      bahnSchrittStart = millis();\n    }\n  } else if (zeitUm(bahnSchrittStart, ZEIT_BAHN_SCHRITT[bahnSchritt - 1])) {\n    // Schritt fertig, der nächste kommt. (Das -1 oben: Listen zählen ab 0.)\n    bahnSchritt++;\n    bahnSchrittStart = millis();\n    if (bahnSchritt > 7) {\n      bahnSchritt = 0;            // Bahn ist durch\n      bahnGleis = 1 - bahnGleis;  // die nächste kommt von der anderen Seite\n    }\n  }\n  bahnSignaleSetzen();\n}\n\n// Darf gerade niemand nach Süden fahren? Das prüft Block 6.\nbool suedarmGesperrt() {\n  return bahnSchritt >= 2;\n}\n\n// 4a: Nur Süd bekommt Grün und haut ab. Auf den Gleisen parken wäre eher ungünstig.\nvoid bahnRaeumungAblauf() {\n  fussgaengerRotSetzen();\n  umschaltenAuf(false, false, true, false);\n}\n"
+    "content": "// Block 2: Bahnübergang (und 4a: Kreuzung räumen)\n// Jede Minute kommt eine Bahn, auch bei Nacht. Der ist alles andere egal.\n// Der Ablauf hat 7 Schritte und steht in Tabelle 3.\n// Anforderungen: B2.1 bis B2.7\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// Welche Lichter gehören zu welchem Schritt?\nvoid bahnSignaleSetzen() {\n  bahnLicht = LZ_AUS;\n  if (bahnSchritt == 3) bahnLicht = LZ_GELB;\n  if (bahnSchritt >= 4) bahnLicht = LZ_ROT;\n\n  // Erst zeigen beide Gleise Halt. Dann darf nur das richtige fahren.\n  tramSignal[0] = WEISS_HALT;\n  tramSignal[1] = WEISS_HALT;\n  if (bahnSchritt == 5) tramSignal[bahnGleis] = WEISS_FREI;\n  if (bahnSchritt == 6) tramSignal[bahnGleis] = WEISS_ERWARTEN;\n}\n\n// Zählt die Schritte weiter.\nvoid bahnAblauf() {\n  if (bahnSchritt == 0) {\n    // Eine Minute um? Dann kommt die nächste Bahn.\n    if (zeitUm(minutenStart, ZEIT_BAHN_TAKT)) {\n      minutenStart += ZEIT_BAHN_TAKT;  // hier fängt auch der Fahrplan von vorne an\n      bahnSchritt = 1;\n      bahnSchrittStart = uhrzeit;\n    }\n  } else if (zeitUm(bahnSchrittStart, ZEIT_BAHN_SCHRITT[bahnSchritt - 1])) {\n    // Schritt fertig, der nächste kommt. (Das -1 oben: Listen zählen ab 0.)\n    bahnSchritt++;\n    bahnSchrittStart = uhrzeit;\n    if (bahnSchritt > 7) {\n      bahnSchritt = 0;            // Bahn ist durch\n      bahnGleis = 1 - bahnGleis;  // die nächste kommt von der anderen Seite\n    }\n  }\n  bahnSignaleSetzen();\n}\n\n// Räumt Süd noch? Danach darf auch ein Rettungswagen los (E13).\nbool suedMussRaeumen() {\n  return bahnSchritt >= 1 && bahnSchritt <= BAHN_PFLICHTSCHRITTE;\n}\n\n// Darf gerade niemand nach Süden fahren? Das prüft Block 6.\nbool suedarmGesperrt() {\n  return bahnSchritt >= 2;\n}\n\n// 4a: Nur Süd bekommt Grün und haut ab. Auf den Gleisen parken wäre eher ungünstig.\nvoid bahnRaeumungAblauf() {\n  fussgaengerRotSetzen();\n  umschaltenAuf(false, false, phaseLohntSich, false);\n}\n"
    },
    {
     "name": "bus.h",
-    "content": "// Block 5: Busampel\n// Der Bus meldet sich an und darf dann 5 s fahren.\n// Steht er an Rot, darf er 3 s vor den Autos los. VIP halt.\n// Anforderungen: B1.1 bis B1.6\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"fussgaenger.h\"\n\n// Darf der Bus jetzt los?\nbool busDarfFahren() {\n  // Vorsprung: Alle stehen, der Bus darf zuerst.\n  if (busVorlauf && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {\n    return true;\n  }\n  // Sonst nur, wenn West Grün hat und es noch lange genug bleibt.\n  bool westBleibtGruen = (modus == MODUS_GRUND)\n                      || (modus == MODUS_FUSSGAENGER && schritt == FUSS_ANZAHL_SCHRITTE - 1);\n  return kfz[WEST] == KFZ_GRUEN && westBleibtGruen;\n}\n\n// Neues Signal zeigen und die Stoppuhr starten.\nvoid busWechseln(WeissSignal signal) {\n  busSignal = signal;\n  busStart = millis();\n}\n\nvoid busAblauf() {\n  // Nacht: Busampel aus. Der Bus bleibt aber gemerkt (E17).\n  if (modus == MODUS_NACHT) {\n    busSignal = WEISS_AUS;\n    return;\n  }\n  // Rettungswagen: Da wartet sogar der Bus.\n  if (modus == MODUS_RTW) {\n    busSignal = WEISS_HALT;\n    return;\n  }\n\n  // Bus fährt. Nach 5 s ist Schluss, oder früher, wenn die Bahn kommt.\n  if (busSignal == WEISS_FREI) {\n    if (zeitUm(busStart, ZEIT_BUS_FREI) || !busDarfFahren()) {\n      busWechseln(WEISS_ERWARTEN);\n    }\n  } else if (busSignal == WEISS_ERWARTEN) {  // gleich ist Halt\n    if (zeitUm(busStart, ZEIT_BUS_ERWARTEN)) {\n      busWechseln(WEISS_HALT);\n      busVorlauf = false;  // der Bus ist durch\n    }\n  } else if (busAngemeldet && busDarfFahren()) {  // ein Bus wartet und darf los\n    busAngemeldet = false;\n    busWechseln(WEISS_FREI);\n  } else {\n    busSignal = WEISS_HALT;\n  }\n}\n"
+    "content": "// Block 5: Busampel\n// Der Bus meldet sich an und darf dann 5 s fahren.\n// Steht er an Rot, darf er 3 s vor den Autos los. VIP halt.\n// Anforderungen: B1.1 bis B1.6\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"fahrplan.h\"\n\n// Darf der Bus jetzt los?\nbool busDarfFahren() {\n  // Vorsprung: Alle stehen, der Bus darf zuerst.\n  if (busVorlauf && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {\n    return true;\n  }\n  // Sonst nur, wenn West Grün hat und behält.\n  return kfz[WEST] == KFZ_GRUEN && modus == MODUS_WESTOST;\n}\n\n// Neues Signal zeigen und die Stoppuhr starten.\nvoid busWechseln(WeissSignal signal) {\n  busSignal = signal;\n  busStart = uhrzeit;\n}\n\nvoid busAblauf() {\n  // Nacht: Erst Halt, dann Busampel aus. Der Bus bleibt aber gemerkt (E17).\n  if (modus == MODUS_NACHT) {\n    busSignal = WEISS_HALT;\n    if (zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) busSignal = WEISS_AUS;\n    return;\n  }\n  // Rettungswagen: Da wartet sogar der Bus.\n  if (modus == MODUS_RTW) {\n    busSignal = WEISS_HALT;\n    return;\n  }\n\n  // Bus fährt. Nach 5 s ist Schluss.\n  if (busSignal == WEISS_FREI) {\n    if (zeitUm(busStart, ZEIT_BUS_FREI) || !busDarfFahren()) {\n      busWechseln(WEISS_ERWARTEN);\n    }\n  } else if (busSignal == WEISS_ERWARTEN) {  // gleich ist Halt\n    if (zeitUm(busStart, ZEIT_BUS_ERWARTEN)) {\n      busWechseln(WEISS_HALT);\n    }\n  } else if (busAngemeldet && busDarfFahren() && phasenRest() >= ZEIT_BUS_FREI) {\n    // Ein Bus wartet, darf los und schafft seine 5 s noch in dieser Phase.\n    busAngemeldet = false;\n    busWechseln(WEISS_FREI);\n  } else {\n    busSignal = WEISS_HALT;\n  }\n}\n"
    },
    {
     "name": "config.h",
-    "content": "// Alle Pins und Zeiten auf einem Haufen.\n// Willst du was ändern? Dann nur hier, der Rest zieht mit.\n#pragma once\n#include <Arduino.h>\n\n// Ampeln für Autos, immer in der Reihenfolge Nord, Ost, Süd, West\nconst byte PIN_KFZ_ROT[4]   = {22, 25, 28, 31};\nconst byte PIN_KFZ_GELB[4]  = {23, 26, 29, 32};\nconst byte PIN_KFZ_GRUEN[4] = {24, 27, 30, 33};\n\n// Abbiegepfeile\nconst byte PIN_PFEIL_LINKS[4]  = {34, 36, 38, 40};\nconst byte PIN_PFEIL_RECHTS[4] = {35, 37, 39, 41};\n\n// Fußgängerampeln: NS sind die Überwege im Norden und Süden, WO im Westen und Osten\nconst byte PIN_FUSS_NS_ROT   = 42;\nconst byte PIN_FUSS_NS_GRUEN = 43;\nconst byte PIN_FUSS_WO_ROT   = 44;\nconst byte PIN_FUSS_WO_GRUEN = 45;\n\n// Buzzer für blinde Menschen\nconst byte PIN_BUZZER_NS = 46;\nconst byte PIN_BUZZER_WO = 47;\n\n// Busampel\nconst byte PIN_BUS_HALT     = 48;\nconst byte PIN_BUS_ERWARTEN = 49;\nconst byte PIN_BUS_FREI     = 50;\n\n// Lichter am Bahnübergang\nconst byte PIN_BAHN_GELB = 51;\nconst byte PIN_BAHN_ROT  = 52;\n// Signale für die Straßenbahn: erst Gleis West, dann Gleis Ost\nconst byte PIN_TRAM_HALT[2]     = {2, 5};\nconst byte PIN_TRAM_ERWARTEN[2] = {3, 6};\nconst byte PIN_TRAM_FREI[2]     = {4, 7};\n\n// Alle LEDs und Buzzer liegen an den Pins 2 bis 7 und 22 bis 52.\nconst byte PIN_BLOCK1_VON = 2;\nconst byte PIN_BLOCK1_BIS = 7;\nconst byte PIN_BLOCK2_VON = 22;\nconst byte PIN_BLOCK2_BIS = 52;\n\n// Taster\nconst byte PIN_TASTER_ANFORDERUNG = A0;                // gelb\nconst byte PIN_TASTER_NACHT       = A1;                // schwarz\nconst byte PIN_TASTER_RTW[4]      = {A2, A3, A4, A5};  // rot: Nord, Ost, Süd, West\nconst byte PIN_TASTER_BUS         = A6;                // blau\n\n// Adresse des Displays\nconst byte LCD_ADRESSE = 0x27;\n\n// Ab hier Zeiten. 1000 bedeutet 1 Sekunde.\n\n// Autos (Tabelle 1)\nconst unsigned long ZEIT_SICHERHEITSZONE = 1000;  // kurz alles Rot\nconst unsigned long ZEIT_ROTGELB         = 1000;\nconst unsigned long ZEIT_KFZ_GRUEN_MIN   = 5000;  // so lange mindestens Grün, sonst hupen alle\nconst unsigned long ZEIT_GELB            = 2000;\n\n// Fußgänger (Tabelle 2)\nconst unsigned long ZEIT_FUSS_GRUEN   = 5000;\n\n// So lange dauert es nach dem Drücken, bis die Autos Gelb bekommen (E5).\nconst unsigned long ZEIT_WARTEN_NACH_TASTER = 3000;\n\n// Vom Start bis die Fußgänger gehen (6 s) und bis sie fertig sind (11 s)\nconst unsigned long ZEIT_BIS_FUSS_GRUEN =\n  ZEIT_WARTEN_NACH_TASTER + ZEIT_GELB + ZEIT_SICHERHEITSZONE;\nconst unsigned long ZEIT_BIS_FUSS_ENDE = ZEIT_BIS_FUSS_GRUEN + ZEIT_FUSS_GRUEN;\n\n// Blinken bei Nacht\nconst unsigned long ZEIT_BLINKEN = 500;\n\n// Eine andere Richtung bekommt Grün: dauert 4 s\nconst unsigned long ZEIT_UMSCHALTEN = ZEIT_GELB + ZEIT_SICHERHEITSZONE + ZEIT_ROTGELB;\n\n// So oft schauen wir nach den Tastern.\nconst unsigned long ZEIT_ENTPRELLEN = 20;\n\n// So lange hat der Rettungswagen Grün (E14).\nconst unsigned long ZEIT_RTW_GRUEN = 10000;\n\n// Buzzer: bei Rot langsam, bei Grün schnell\nconst unsigned long TAKT_AKUSTIK_ROT   = 1000;\nconst unsigned long TAKT_AKUSTIK_GRUEN = 250;\nconst unsigned long DAUER_TON          = 50;  // so lang ist ein Ton\n\n// Bus\nconst unsigned long ZEIT_BUS_VORLAUF  = 3000;  // so viel früher als die Autos\nconst unsigned long ZEIT_BUS_FREI     = 5000;\nconst unsigned long ZEIT_BUS_ERWARTEN = 2000;\n\n// Bahn: kommt jede Minute (pünktlich, lol). Darunter die Dauer der Schritte 1 bis 7 (Tabelle 3).\nconst unsigned long ZEIT_BAHN_TAKT = 60000;\nconst unsigned long ZEIT_BAHN_SCHRITT[7] = {4000, 6000, 3000, 2000, 8000, 2000, 2000};\n"
+    "content": "// Alle Pins und Zeiten auf einem Haufen.\n// Willst du was ändern? Dann nur hier, der Rest zieht mit.\n#pragma once\n#include <Arduino.h>\n\n// Ampeln für Autos, immer in der Reihenfolge Nord, Ost, Süd, West\nconst byte PIN_KFZ_ROT[4]   = {22, 25, 28, 31};\nconst byte PIN_KFZ_GELB[4]  = {23, 26, 29, 32};\nconst byte PIN_KFZ_GRUEN[4] = {24, 27, 30, 33};\n\n// Abbiegepfeile\nconst byte PIN_PFEIL_LINKS[4]  = {34, 36, 38, 40};\nconst byte PIN_PFEIL_RECHTS[4] = {35, 37, 39, 41};\n\n// Fußgängerampeln: NS sind die Überwege im Norden und Süden, WO im Westen und Osten\nconst byte PIN_FUSS_NS_ROT   = 42;\nconst byte PIN_FUSS_NS_GRUEN = 43;\nconst byte PIN_FUSS_WO_ROT   = 44;\nconst byte PIN_FUSS_WO_GRUEN = 45;\n\n// Buzzer für blinde Menschen\nconst byte PIN_BUZZER_NS = 46;\nconst byte PIN_BUZZER_WO = 47;\n\n// Busampel\nconst byte PIN_BUS_HALT     = 48;\nconst byte PIN_BUS_ERWARTEN = 49;\nconst byte PIN_BUS_FREI     = 50;\n\n// Lichter am Bahnübergang\nconst byte PIN_BAHN_GELB = 51;\nconst byte PIN_BAHN_ROT  = 52;\n// Signale für die Straßenbahn: erst Gleis West, dann Gleis Ost\nconst byte PIN_TRAM_HALT[2]     = {2, 5};\nconst byte PIN_TRAM_ERWARTEN[2] = {3, 6};\nconst byte PIN_TRAM_FREI[2]     = {4, 7};\n\n// Alle LEDs und Buzzer liegen an den Pins 2 bis 7 und 22 bis 52.\nconst byte PIN_BLOCK1_VON = 2;\nconst byte PIN_BLOCK1_BIS = 7;\nconst byte PIN_BLOCK2_VON = 22;\nconst byte PIN_BLOCK2_BIS = 52;\n\n// Taster\n// Gelb gibt es achtmal, an jeder Fußgängerampel einmal. Vier teilen sich je einen Pin (E15).\nconst byte PIN_TASTER_FUSS_WO = A0;                // gelb: Überwege West und Ost\nconst byte PIN_TASTER_FUSS_NS = A7;                // gelb: Überwege Nord und Süd\nconst byte PIN_TASTER_NACHT   = A1;                // schwarz\nconst byte PIN_TASTER_RTW[4]  = {A2, A3, A4, A5};  // rot: kommt aus Nord, Ost, Süd, West\nconst byte PIN_TASTER_BUS     = A6;                // blau\n\n// Adresse des Displays\nconst byte LCD_ADRESSE = 0x27;\n\n// Ab hier Zeiten. 1000 bedeutet 1 Sekunde.\n\n// Autos (Tabelle 1)\nconst unsigned long ZEIT_SICHERHEITSZONE = 1000;  // kurz alles Rot\nconst unsigned long ZEIT_ROTGELB         = 1000;\nconst unsigned long ZEIT_GELB            = 2000;\n\n// Fußgänger (Tabelle 2)\nconst unsigned long ZEIT_FUSS_GRUEN   = 5000;\n\n// Eine andere Richtung bekommt Grün: dauert 4 s\nconst unsigned long ZEIT_UMSCHALTEN = ZEIT_GELB + ZEIT_SICHERHEITSZONE + ZEIT_ROTGELB;\n\n// Der Fahrplan: Jede Minute läuft gleich ab (E8). Hier steht, wann jede Phase zu Ende ist.\nconst unsigned long PLAN_ENDE[5] = {\n  15000,  // Bahn: Süd räumt\n  29000,  // West und Ost fahren (10 s Grün)\n  37500,  // West und Ost biegen links ab\n  51500,  // Nord und Süd fahren (10 s Grün)\n  60000   // Nord und Süd biegen links ab\n};\n\n// Kürzer lohnt sich Grün nicht. Wer nach einem Rettungswagen so spät dran ist, wartet.\nconst unsigned long ZEIT_GRUEN_MIN = 3500;\n\n// Blinken bei Nacht\nconst unsigned long ZEIT_BLINKEN = 500;\n\n// So oft schauen wir nach den Tastern.\nconst unsigned long ZEIT_ENTPRELLEN = 20;\n\n// So lange hat der Rettungswagen Grün (E14).\nconst unsigned long ZEIT_RTW_GRUEN = 10000;\n\n// Buzzer: bei Rot langsam, bei Grün schnell\nconst unsigned long TAKT_AKUSTIK_ROT   = 1000;\nconst unsigned long TAKT_AKUSTIK_GRUEN = 250;\nconst unsigned long DAUER_TON          = 50;  // so lang ist ein Ton\n\n// Bus\nconst unsigned long ZEIT_BUS_VORLAUF  = 3000;  // so viel früher als die Autos\nconst unsigned long ZEIT_BUS_FREI     = 5000;\nconst unsigned long ZEIT_BUS_ERWARTEN = 2000;\n\n// Bahn: kommt jede Minute (pünktlich, lol). Darunter die Dauer der Schritte 1 bis 7 (Tabelle 3).\nconst unsigned long ZEIT_BAHN_TAKT = 60000;\nconst unsigned long ZEIT_BAHN_SCHRITT[7] = {4000, 6000, 3000, 2000, 8000, 2000, 2000};\n// So viele Schritte braucht Süd mindestens zum Räumen. Danach darf ein Rettungswagen los (E13).\nconst byte BAHN_PFLICHTSCHRITTE = 2;\n"
    },
    {
     "name": "eingaben.h",
-    "content": "// Block 1: Taster merken\n// Wie ein Notizzettel: Wir schreiben auf, wer gedrückt hat.\n// Was dann passiert, ist nicht unser Problem. Das macht der Supervisor.\n// Anforderungen: A2.3, A4.1, A5.1, A6.1, B1.2\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// Wurde der Taster gerade neu gedrückt? Dauerdrücken bringt nichts, lol.\n// HIGH heißt losgelassen, LOW heißt gedrückt.\n// Das & heißt: Die Funktion darf \"vorher\" selbst ändern.\nbool neuGedrueckt(byte pin, bool &vorher) {\n  bool jetzt = digitalRead(pin);\n  bool gedrueckt = (vorher == HIGH && jetzt == LOW);\n  vorher = jetzt;\n  return gedrueckt;\n}\n\n// So sah jeder Taster beim letzten Mal aus.\nbool vorherAnforderung = HIGH;\nbool vorherNacht       = HIGH;\nbool vorherRtw[4]      = {HIGH, HIGH, HIGH, HIGH};\nbool vorherBus         = HIGH;\n\nunsigned long letzteAbfrage = 0;\n\nvoid eingabenLesen() {\n  // Taster zappeln beim Drücken kurz rum (Prellen). Darum schauen wir nur alle 20 ms.\n  if (!zeitUm(letzteAbfrage, ZEIT_ENTPRELLEN)) return;\n  letzteAbfrage = millis();\n\n  // Gelb: Fußgänger wollen rüber. Bei Nacht gehen die Ampeln wieder an.\n  if (neuGedrueckt(PIN_TASTER_ANFORDERUNG, vorherAnforderung)) {\n    nachtAktiv = false;\n    // Sind sie eh schon dran, müssen wir nichts merken.\n    bool wirdSchonBedient = (modus == MODUS_FUSSGAENGER && schritt <= 3);\n    if (!wirdSchonBedient) {\n      anforderungGemerkt = true;\n    }\n  }\n\n  // Schwarz: Nacht an oder aus\n  if (neuGedrueckt(PIN_TASTER_NACHT, vorherNacht)) {\n    nachtAktiv = !nachtAktiv;\n  }\n\n  // Rot: Ein Rettungswagen kommt. Ist er schon dran, zählt der Druck nicht (E14).\n  for (byte r = 0; r < 4; r++) {\n    if (neuGedrueckt(PIN_TASTER_RTW[r], vorherRtw[r]) && rtwRichtung != r) {\n      rtwGemerkt[r] = true;\n    }\n  }\n\n  // Blau: Ein Bus kommt.\n  if (neuGedrueckt(PIN_TASTER_BUS, vorherBus)) {\n    busAngemeldet = true;\n  }\n}\n"
+    "content": "// Block 1: Taster merken\n// Wie ein Notizzettel: Wir schreiben auf, wer gedrückt hat.\n// Was dann passiert, ist nicht unser Problem. Das macht der Supervisor.\n// Anforderungen: A2.3, A4.1, A4.3, A5.1, A6.1, B1.2\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// Wurde der Taster gerade neu gedrückt? Dauerdrücken bringt nichts, lol.\n// HIGH heißt losgelassen, LOW heißt gedrückt.\n// Das & heißt: Die Funktion darf \"vorher\" selbst ändern.\nbool neuGedrueckt(byte pin, bool &vorher) {\n  bool jetzt = digitalRead(pin);\n  bool gedrueckt = (vorher == HIGH && jetzt == LOW);\n  vorher = jetzt;\n  return gedrueckt;\n}\n\n// So sah jeder Taster beim letzten Mal aus.\nbool vorherFussWO = HIGH;\nbool vorherFussNS = HIGH;\nbool vorherNacht  = HIGH;\nbool vorherRtw[4] = {HIGH, HIGH, HIGH, HIGH};\nbool vorherBus    = HIGH;\n\nunsigned long letzteAbfrage = 0;\n\n// Gelb: Fußgänger wollen rüber. Bei Nacht gehen die Ampeln wieder an.\nvoid gelbeTasterLesen() {\n  if (neuGedrueckt(PIN_TASTER_FUSS_WO, vorherFussWO)) {\n    nachtAktiv = false;\n    // Haben sie noch gut Grün, müssen wir nichts merken. Bei 2 s schafft es keiner mehr rüber.\n    if (fussWO != FUSS_GRUEN || countdownWO <= 2) {\n      anforderungWO = true;\n    }\n  }\n  if (neuGedrueckt(PIN_TASTER_FUSS_NS, vorherFussNS)) {\n    nachtAktiv = false;\n    if (fussNS != FUSS_GRUEN || countdownNS <= 2) {\n      anforderungNS = true;\n    }\n  }\n}\n\nvoid eingabenLesen() {\n  // Taster zappeln beim Drücken kurz rum (Prellen). Darum schauen wir nur alle 20 ms.\n  if (!zeitUm(letzteAbfrage, ZEIT_ENTPRELLEN)) return;\n  letzteAbfrage = uhrzeit;\n\n  gelbeTasterLesen();\n\n  // Schwarz: Nacht an oder aus\n  if (neuGedrueckt(PIN_TASTER_NACHT, vorherNacht)) {\n    nachtAktiv = !nachtAktiv;\n  }\n\n  // Rot: Ein Rettungswagen kommt. Ist er schon dran, zählt der Druck nicht (E14).\n  for (byte r = 0; r < 4; r++) {\n    if (neuGedrueckt(PIN_TASTER_RTW[r], vorherRtw[r]) && rtwRichtung != r) {\n      rtwGemerkt[r] = true;\n    }\n  }\n\n  // Blau: Ein Bus kommt.\n  if (neuGedrueckt(PIN_TASTER_BUS, vorherBus)) {\n    busAngemeldet = true;\n  }\n}\n"
    },
    {
-    "name": "fussgaenger.h",
-    "content": "// Block 4d: Fußgängerzyklus\n// Wie ein Kochrezept: Wir gehen die Tabelle Zeile für Zeile durch.\n// Die Autos aus Nord und Süd bleiben dabei die ganze Zeit Rot (E8).\n// Anforderungen: A2.2, A2.5, A2.6, A2.9, A2.10, B1.4\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// So sieht eine Zeile im Rezept aus.\nstruct Schritt {\n  unsigned long dauer;  // wie lange?\n  KfzSignal westOst;    // Autos aus West und Ost\n  FussSignal wo;        // Fußgänger, die über diese Straße gehen\n};\n\n// Das Rezept\nconst Schritt FUSS_ABLAUF[] = {\n  { ZEIT_WARTEN_NACH_TASTER,   KFZ_GRUEN,   FUSS_ROT },    // 0: kurz Geduld\n  { ZEIT_GELB,                 KFZ_GELB,    FUSS_ROT },    // 1: Autos bremsen\n  { ZEIT_SICHERHEITSZONE,      KFZ_ROT,     FUSS_ROT },    // 2: alle Autos stehen\n  { ZEIT_FUSS_GRUEN,           KFZ_ROT,     FUSS_GRUEN },  // 3: Fußgänger, los gehts\n  { ZEIT_ROTGELB,              KFZ_ROTGELB, FUSS_ROT },    // 4: Motoren an\n  { ZEIT_KFZ_GRUEN_MIN,        KFZ_GRUEN,   FUSS_ROT },    // 5: Autos ballern los\n};\n// Zählt die Zeilen selbst, wir sind faul.\nconst byte FUSS_ANZAHL_SCHRITTE = sizeof(FUSS_ABLAUF) / sizeof(FUSS_ABLAUF[0]);\n\n// Wie lange dauert es noch bis zu diesem Schritt?\nunsigned long restBis(byte ziel) {\n  unsigned long summe = 0;\n  for (byte i = schritt; i < ziel; i++) {\n    summe = summe + FUSS_ABLAUF[i].dauer;\n  }\n  return restZeit(schrittStart, summe);\n}\n\n// Werden wir fertig, bevor die nächste Bahn kommt?\nbool passtVorDieBahn(unsigned long dauer) {\n  return restZeit(bahnZyklusStart, ZEIT_BAHN_TAKT) > dauer;\n}\n\n// Ist gerade kein Bus da?\nbool keinBusUnterwegs() {\n  return busSignal == WEISS_HALT && !busAngemeldet;\n}\n\n// Welche Zeit steht auf dem Display?\nvoid countdownBerechnen() {\n  countdownNS = -1;  // Fußgänger N/S haben hier immer Grün\n  if (schritt < 3) {\n    countdownWO = aufSekunden(restBis(3));  // so lange noch bis Grün\n  } else if (schritt == 3) {\n    countdownWO = aufSekunden(restBis(4));  // so lange noch bis Rot\n  } else if (anforderungGemerkt && keinBusUnterwegs()\n             && passtVorDieBahn(restBis(FUSS_ANZAHL_SCHRITTE) + ZEIT_BIS_FUSS_ENDE)) {\n    // nochmal gedrückt: Zeit bis zum nächsten Grün\n    countdownWO = aufSekunden(restBis(FUSS_ANZAHL_SCHRITTE) + ZEIT_BIS_FUSS_GRUEN);\n  } else {\n    countdownWO = -1;  // keiner wartet\n  }\n}\n\n// Arbeitet das Rezept ab. Sagt true, wenn alles fertig ist.\nbool fussgaengerAblauf() {\n  // Zeit um? Dann nächste Zeile.\n  if (zeitUm(schrittStart, FUSS_ABLAUF[schritt].dauer)) {\n    schritt++;\n    schrittStart = millis();\n  }\n  if (schritt >= FUSS_ANZAHL_SCHRITTE) {\n    return true;\n  }\n  // Wartet ein Bus? Dann hören wir hier auf, damit er zuerst fahren kann (E20).\n  // Das geht nur ganz am Anfang von Schritt 4, solange West noch Rot zeigt.\n  if (schritt == 4 && busAngemeldet && kfz[WEST] == KFZ_ROT) {\n    return true;\n  }\n\n  // Die aktuelle Zeile auf den Wunschzettel schreiben.\n  westOstSetzen(FUSS_ABLAUF[schritt].westOst);\n  fussWO = FUSS_ABLAUF[schritt].wo;\n  nordSuedSetzen(KFZ_ROT);\n  fussNS = FUSS_GRUEN;\n  countdownBerechnen();\n  return false;\n}\n"
+    "name": "fahrplan.h",
+    "content": "// Block 4d: Grün für eine Straße, nach Fahrplan\n// Jede Minute läuft gleich ab: Bahn, West-Ost, deren Linksabbieger, Nord-Süd, deren Linksabbieger (E8).\n// Die Zeiten stehen in config.h bei PLAN_ENDE. Fußgänger gehen mit, wenn sie gedrückt haben.\n// Anforderungen: A2.1, A2.2, A2.4 bis A2.6, B1.4\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// Uhr angucken, im Plan nachschauen: Wer ist gerade dran?\nModus phaseLautPlan() {\n  byte phase = 0;\n  while (phase < 4 && zeitUm(minutenStart, PLAN_ENDE[phase])) {\n    phase++;\n  }\n  return (Modus)phase;  // macht aus der Zahl wieder einen Namen\n}\n\n// Wie lange geht die Phase noch, die laut Plan dran ist?\nunsigned long phasenRest() {\n  return restZeit(minutenStart, PLAN_ENDE[phaseLautPlan()]);\n}\n\n// Reicht die Zeit noch zum Umschalten und für ein bisschen Grün?\nbool genugZeit() {\n  return phasenRest() > ZEIT_UMSCHALTEN + ZEIT_GRUEN_MIN;\n}\n\n// Dürfen die Fußgänger gehen? Frühestens 1 s vor den Autos, dann 5 s lang (E15).\n// Wer später drückt, darf auch noch mit, wenn die 5 s reichen.\nbool fussgaengerGehen(FussSignal signal, bool gedrueckt) {\n  if (signal == FUSS_GRUEN) {\n    return !zeitUm(fussStart, ZEIT_FUSS_GRUEN);\n  }\n  bool autosStehen = zeitUm(schrittStart, umschaltDauer(busVorlauf) - ZEIT_ROTGELB);\n  if (gedrueckt && autosStehen && phasenRest() >= ZEIT_FUSS_GRUEN) {\n    fussStart = uhrzeit;\n    return true;\n  }\n  return false;\n}\n\n// Erst halten alle an, dann bekommt eine Straße Grün. Beide Seiten immer zusammen, sonst\n// kommt einem Linksabbieger plötzlich Gegenverkehr entgegen.\nbool strasseBekommtGruen() {\n  return phaseLohntSich && zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE);\n}\n\n// West und Ost fahren, die Fußgänger im Norden und Süden gehen.\nvoid westOstAblauf() {\n  // Wartet ein Bus und West ist noch Rot? Dann darf er zuerst.\n  if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {\n    busVorlauf = busAngemeldet && phasenRest() > ZEIT_BUS_VORLAUF + ZEIT_BUS_FREI;\n  }\n  bool gruen = strasseBekommtGruen();\n  umschaltenAuf(false, gruen, false, gruen);  // Nord, Ost, Süd, West\n\n  fussWO = FUSS_ROT;\n  if (fussgaengerGehen(fussNS, anforderungNS)) {\n    fussNS = FUSS_GRUEN;\n    anforderungNS = false;  // erledigt\n  } else {\n    fussNS = FUSS_ROT;\n  }\n}\n\n// Nord und Süd fahren, die Fußgänger im Westen und Osten gehen.\nvoid nordSuedAblauf() {\n  bool gruen = strasseBekommtGruen();\n  umschaltenAuf(gruen, false, gruen, false);  // Nord, Ost, Süd, West\n\n  fussNS = FUSS_ROT;\n  if (fussgaengerGehen(fussWO, anforderungWO)) {\n    fussWO = FUSS_GRUEN;\n    anforderungWO = false;  // erledigt\n  } else {\n    fussWO = FUSS_ROT;\n  }\n}\n"
    },
    {
     "name": "kfz.h",
-    "content": "// Block 4e: Grundzustand (und das Umschalten für alle)\n// Wenn nichts los ist, haben West und Ost Grün. Nord und Süd haben Pech (E1).\n// Nie direkt von Grün auf Rot, sonst gibt es Vollbremsungen. Dazwischen kommt Gelb.\n// Anforderungen: A2.1, A2.4, A6.2, B1.4\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// West und Ost bekommen dasselbe Bild.\nvoid westOstSetzen(KfzSignal signal) {\n  kfz[WEST] = signal;\n  kfz[OST]  = signal;\n}\n\n// Nord und Süd bekommen dasselbe Bild.\nvoid nordSuedSetzen(KfzSignal signal) {\n  kfz[NORD] = signal;\n  kfz[SUED] = signal;\n}\n\n// Alle Fußgänger warten.\nvoid fussgaengerRotSetzen() {\n  fussNS = FUSS_ROT;\n  fussWO = FUSS_ROT;\n}\n\n// Umschalten dauert 4 s. Wartet ein Bus, dauert es 6 s.\n// So kann er 3 s vor den Autos los.\nunsigned long umschaltDauer() {\n  if (busVorlauf) {\n    return ZEIT_UMSCHALTEN + ZEIT_BUS_VORLAUF - ZEIT_ROTGELB;\n  }\n  return ZEIT_UMSCHALTEN;\n}\n\n// Was zeigt EINE Ampel gerade beim Umschalten?\n// Erst 2 s Gelb, dann 1 s Rot, dann 1 s Rot-Gelb, dann Grün (E19).\nKfzSignal umschaltBild(KfzSignal jetzt, bool sollGruen, unsigned long zeit) {\n  if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;  // hat schon Grün und behält es\n\n  if (zeit < ZEIT_GELB) {\n    // wer steht, bleibt halt stehen\n    if (jetzt == KFZ_ROT || jetzt == KFZ_ROTGELB) return KFZ_ROT;\n    return KFZ_GELB;\n  }\n  if (!sollGruen) return KFZ_ROT;\n  if (zeit < umschaltDauer() - ZEIT_ROTGELB) return KFZ_ROT;\n  if (zeit < umschaltDauer()) return KFZ_ROTGELB;\n  return KFZ_GRUEN;\n}\n\n// Schaltet alle vier Ampeln um. true heißt: Diese Richtung bekommt Grün.\nvoid umschaltenAuf(bool nord, bool ost, bool sued, bool west) {\n  unsigned long zeit = millis() - schrittStart;\n  kfz[NORD] = umschaltBild(kfz[NORD], nord, zeit);\n  kfz[OST]  = umschaltBild(kfz[OST],  ost,  zeit);\n  kfz[SUED] = umschaltBild(kfz[SUED], sued, zeit);\n  kfz[WEST] = umschaltBild(kfz[WEST], west, zeit);\n}\n\n// West und Ost bekommen Grün und behalten es.\nvoid grundzustandAblauf() {\n  // Wartet ein Bus und West ist noch Rot? Dann darf er zuerst.\n  if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {\n    busVorlauf = (busAngemeldet && kfz[WEST] != KFZ_GRUEN);\n  }\n\n  umschaltenAuf(false, true, false, true);  // Nord, Ost, Süd, West\n\n  fussgaengerRotSetzen();\n  // Erst wenn die Autos fahren, dürfen die Fußgänger daneben auch gehen.\n  if (kfz[WEST] == KFZ_GRUEN && kfz[OST] == KFZ_GRUEN) {\n    fussNS = FUSS_GRUEN;\n  }\n}\n"
+    "content": "// Block 4: Umschalten (benutzen alle Teile von Block 4)\n// Nie direkt von Grün auf Rot, sonst gibt es Vollbremsungen. Dazwischen kommt Gelb.\n// Anforderungen: A2.2, A2.6, A6.2, B1.4\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n\n// West und Ost bekommen dasselbe Bild.\nvoid westOstSetzen(KfzSignal signal) {\n  kfz[WEST] = signal;\n  kfz[OST]  = signal;\n}\n\n// Nord und Süd bekommen dasselbe Bild.\nvoid nordSuedSetzen(KfzSignal signal) {\n  kfz[NORD] = signal;\n  kfz[SUED] = signal;\n}\n\n// Alle Fußgänger warten.\nvoid fussgaengerRotSetzen() {\n  fussNS = FUSS_ROT;\n  fussWO = FUSS_ROT;\n}\n\n// Umschalten dauert 4 s. Wartet ein Bus, dauert es 6 s.\n// So kann er 3 s vor den Autos los.\nunsigned long umschaltDauer(bool mitBus) {\n  if (mitBus) {\n    return ZEIT_UMSCHALTEN + ZEIT_BUS_VORLAUF - ZEIT_ROTGELB;\n  }\n  return ZEIT_UMSCHALTEN;\n}\n\n// Was zeigt EINE Ampel gerade beim Umschalten?\n// Erst 2 s Gelb, dann 1 s Rot, dann 1 s Rot-Gelb, dann Grün (E19).\nKfzSignal umschaltBild(KfzSignal jetzt, bool sollGruen, unsigned long zeit) {\n  if (sollGruen && jetzt == KFZ_GRUEN) return KFZ_GRUEN;  // hat schon Grün und behält es\n\n  if (zeit < ZEIT_GELB) {\n    if (jetzt == KFZ_ROT) return KFZ_ROT;  // wer steht, bleibt halt stehen\n    return KFZ_GELB;\n  }\n  if (!sollGruen) return KFZ_ROT;\n  if (zeit < umschaltDauer(busVorlauf) - ZEIT_ROTGELB) return KFZ_ROT;\n  if (zeit < umschaltDauer(busVorlauf)) return KFZ_ROTGELB;\n  return KFZ_GRUEN;\n}\n\n// Schaltet alle vier Ampeln um. true heißt: Diese Richtung bekommt Grün.\nvoid umschaltenAuf(bool nord, bool ost, bool sued, bool west) {\n  unsigned long zeit = uhrzeit - schrittStart;\n  kfz[NORD] = umschaltBild(kfz[NORD], nord, zeit);\n  kfz[OST]  = umschaltBild(kfz[OST],  ost,  zeit);\n  kfz[SUED] = umschaltBild(kfz[SUED], sued, zeit);\n  kfz[WEST] = umschaltBild(kfz[WEST], west, zeit);\n}\n\n// Werden wir fertig, bevor die nächste Bahn kommt?\nbool passtVorDieBahn(unsigned long dauer) {\n  return restZeit(minutenStart, ZEIT_BAHN_TAKT) > dauer;\n}\n"
    },
    {
     "name": "nacht_rtw.h",
-    "content": "// Block 4b: Rettungswagen (RTW) und Block 4c: Nacht\n// Anforderungen: A4.1 bis A4.4, A5.1 bis A5.4, A6.2\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// 4c: Alle Autoampeln blinken gelb. Fußgängerampeln pennen.\nvoid nachtAblauf() {\n  // Eine halbe Sekunde an, eine halbe Sekunde aus.\n  // Die Uhr zählt halbe Sekunden: gerade Zahl an, ungerade Zahl aus.\n  bool gelbAn = (millis() / ZEIT_BLINKEN) % 2 == 0;\n  KfzSignal signal = KFZ_AUS;\n  if (gelbAn) {\n    signal = KFZ_GELB;\n  }\n  westOstSetzen(signal);\n  nordSuedSetzen(signal);\n  fussNS = FUSS_AUS;\n  fussWO = FUSS_AUS;\n}\n\n// 4b: Tatütata! Nur der Rettungswagen bekommt Grün, alle anderen warten.\n// Nach 14 s ist er durch, dann sagt die Funktion true (E14).\nbool rtwAblauf() {\n  fussgaengerRotSetzen();\n  umschaltenAuf(rtwRichtung == NORD, rtwRichtung == OST,\n                rtwRichtung == SUED, rtwRichtung == WEST);\n\n  if (zeitUm(schrittStart, ZEIT_UMSCHALTEN + ZEIT_RTW_GRUEN)) {\n    rtwRichtung = KEINE_RICHTUNG;\n    return true;\n  }\n  return false;\n}\n"
+    "content": "// Block 4b: Rettungswagen (RTW) und Block 4c: Nacht\n// Anforderungen: A4.1 bis A4.4, A5.1 bis A5.4, A6.2\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// 4c: Alle Autoampeln blinken gelb. Fußgängerampeln pennen.\nvoid nachtAblauf() {\n  // Erst halten alle sicher an, dann geht das Blinken los (E12).\n  if (!zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) {\n    fussgaengerRotSetzen();\n    umschaltenAuf(false, false, false, false);\n    return;\n  }\n  // Eine halbe Sekunde an, eine halbe Sekunde aus.\n  // Die Uhr zählt halbe Sekunden: gerade Zahl an, ungerade Zahl aus.\n  bool gelbAn = (uhrzeit / ZEIT_BLINKEN) % 2 == 0;\n  KfzSignal signal = KFZ_AUS;\n  if (gelbAn) {\n    signal = KFZ_GELB;\n  }\n  westOstSetzen(signal);\n  nordSuedSetzen(signal);\n  fussNS = FUSS_AUS;\n  fussWO = FUSS_AUS;\n}\n\n// 4b: Tatütata! Nur der Rettungswagen bekommt Grün, alle anderen warten.\nvoid rtwAblauf() {\n  fussgaengerRotSetzen();\n  umschaltenAuf(rtwRichtung == NORD, rtwRichtung == OST,\n                rtwRichtung == SUED, rtwRichtung == WEST);\n}\n"
    },
    {
     "name": "pfeile.h",
-    "content": "// Block 5: Abbiegepfeile\n// Pfeil an heißt: Bieg ab, es kommt dir keiner in die Quere.\n// Welcher Pfeil wann darf, zeigt docs/konfliktmatrix.md.\n// Anforderungen: A3.1 bis A3.4, A4.4, A5.4, B2.5\n#pragma once\n#include \"zustand.h\"\n\nvoid pfeileBerechnen() {\n  // Erst mal alle Pfeile aus.\n  for (byte r = 0; r < 4; r++) {\n    pfeilLinks[r]  = false;\n    pfeilRechts[r] = false;\n  }\n\n  // Kommt die Bahn, steht alles außer Süd. Dann darf Süd abbiegen.\n  // Nachts und beim Rettungswagen sind Pfeile verboten, und sonst läuft oder\n  // fährt da immer irgendwer rum (E21).\n  if (modus == MODUS_BAHN && !nachtAktiv && kfz[SUED] == KFZ_GRUEN) {\n    pfeilLinks[SUED]  = true;\n    pfeilRechts[SUED] = true;\n  }\n}\n"
+    "content": "// Block 4e: Abbiegephasen, und Block 5: Abbiegepfeile\n// Pfeil an heißt: Bieg ab, es kommt dir keiner in die Quere.\n// Ist das Grün einer Straße vorbei, dürfen ihre Linksabbieger los (E21).\n// Dabei biegt die andere Straße rechts ab, das stört niemanden (docs/konfliktmatrix.md).\n// Anforderungen: A3.1 bis A3.4, A4.4, A5.4, B2.5\n#pragma once\n#include \"config.h\"\n#include \"zustand.h\"\n#include \"kfz.h\"\n\n// 4e: Alle Autos und Fußgänger stehen, nur die Pfeile leuchten.\nvoid pfeilPhaseAblauf() {\n  fussgaengerRotSetzen();\n  umschaltenAuf(false, false, false, false);\n}\n\nvoid pfeileBerechnen() {\n  bool alleStehen = zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE);\n  bool nachWestOst  = (modus == MODUS_PFEILE_WO && alleStehen && phaseLohntSich);\n  bool nachNordSued = (modus == MODUS_PFEILE_NS && alleStehen && phaseLohntSich);\n  // Räumt Süd für die Bahn, fährt sonst keiner. Dann darf Süd auch abbiegen.\n  bool suedRaeumt = (modus == MODUS_BAHN && kfz[SUED] == KFZ_GRUEN\n                     && zeitUm(schrittStart, ZEIT_UMSCHALTEN));\n\n  pfeilLinks[WEST]  = nachWestOst;\n  pfeilLinks[OST]   = nachWestOst;\n  pfeilRechts[NORD] = nachWestOst;\n  pfeilRechts[SUED] = nachWestOst || suedRaeumt;\n\n  pfeilLinks[NORD]  = nachNordSued;\n  pfeilLinks[SUED]  = nachNordSued || suedRaeumt;\n  pfeilRechts[WEST] = nachNordSued;\n  pfeilRechts[OST]  = nachNordSued;\n}\n"
    },
    {
     "name": "sicherheit.h",
-    "content": "// Block 6: Sicher?\n// Der Türsteher. Er checkt den Wunschzettel, bevor eine Lampe angeht.\n// Gefällt ihm was nicht, wird alles Rot.\n// Anforderungen: A3.3, B2.3, B2.5\n#pragma once\n#include \"zustand.h\"\n#include \"bahn.h\"\n\n// Fahren Autos, Fußgänger und Bus sich nicht in die Quere?\nbool kfzSicher() {\n  bool westOstRot  = (kfz[WEST] == KFZ_ROT && kfz[OST] == KFZ_ROT);\n  bool nordSuedRot = (kfz[NORD] == KFZ_ROT && kfz[SUED] == KFZ_ROT);\n  bool westOstGruen  = (kfz[WEST] == KFZ_GRUEN || kfz[OST] == KFZ_GRUEN);\n  bool nordSuedGruen = (kfz[NORD] == KFZ_GRUEN || kfz[SUED] == KFZ_GRUEN);\n\n  // Fährt eine Straße, muss die andere stehen.\n  if (westOstGruen && !nordSuedRot) return false;\n  if (nordSuedGruen && !westOstRot) return false;\n\n  // Gehen Fußgänger über eine Straße, müssen dort die Autos stehen.\n  if (fussWO == FUSS_GRUEN && !westOstRot)  return false;\n  if (fussNS == FUSS_GRUEN && !nordSuedRot) return false;\n\n  // Fährt der Bus, stehen Nord, Süd und die Fußgänger vor ihm.\n  if (busSignal == WEISS_FREI && (!nordSuedRot || fussWO == FUSS_GRUEN)) return false;\n  return true;\n}\n\n// Leuchtet ein Pfeil, müssen alle anderen stehen.\nbool pfeileSicher() {\n  for (byte r = 0; r < 4; r++) {\n    if (!pfeilLinks[r] && !pfeilRechts[r]) continue;  // Pfeil ist aus, nichts zu prüfen\n    if (fussNS != FUSS_ROT || fussWO != FUSS_ROT) return false;\n    for (byte andere = 0; andere < 4; andere++) {\n      if (andere != r && kfz[andere] != KFZ_ROT) return false;\n    }\n  }\n  return true;\n}\n\n// Kommt die Bahn, fährt niemand nach Süden.\n// Und die Bahn fährt nur, wenn die Autos dort Rot sehen.\nbool bahnSicher() {\n  if (suedarmGesperrt()) {\n    if (kfz[NORD] == KFZ_GRUEN || kfz[OST] == KFZ_GRUEN || kfz[WEST] == KFZ_GRUEN) return false;\n    if (pfeilRechts[WEST] || pfeilLinks[OST]) return false;\n  }\n  for (byte gleis = 0; gleis < 2; gleis++) {\n    if (tramSignal[gleis] == WEISS_FREI && bahnLicht != LZ_ROT) return false;\n  }\n  return true;\n}\n\n// Alles gut? Nur wenn alle drei Prüfungen Ja sagen.\nbool sollbildIstSicher() {\n  return kfzSicher() && pfeileSicher() && bahnSicher();\n}\n\n// Notbremse: Keiner bewegt sich!\nvoid failsafe() {\n  for (byte r = 0; r < 4; r++) {\n    kfz[r] = KFZ_ROT;\n    pfeilLinks[r]  = false;\n    pfeilRechts[r] = false;\n  }\n  fussNS = FUSS_ROT;\n  fussWO = FUSS_ROT;\n  countdownNS = -1;\n  countdownWO = -1;\n  busSignal = WEISS_HALT;\n  tramSignal[0] = WEISS_HALT;\n  tramSignal[1] = WEISS_HALT;\n}\n"
+    "content": "// Block 6: Sicher?\n// Der Türsteher. Er checkt den Wunschzettel, bevor eine Lampe angeht.\n// Gefällt ihm was nicht, wird alles Rot.\n// Anforderungen: A3.3, B2.3, B2.5\n#pragma once\n#include \"zustand.h\"\n#include \"bahn.h\"\n\n// Fahren Autos, Fußgänger und Bus sich nicht in die Quere?\nbool kfzSicher() {\n  bool westOstRot  = (kfz[WEST] == KFZ_ROT && kfz[OST] == KFZ_ROT);\n  bool nordSuedRot = (kfz[NORD] == KFZ_ROT && kfz[SUED] == KFZ_ROT);\n  bool westOstGruen  = (kfz[WEST] == KFZ_GRUEN || kfz[OST] == KFZ_GRUEN);\n  bool nordSuedGruen = (kfz[NORD] == KFZ_GRUEN || kfz[SUED] == KFZ_GRUEN);\n\n  // Fährt eine Straße, muss die andere stehen.\n  if (westOstGruen && !nordSuedRot) return false;\n  if (nordSuedGruen && !westOstRot) return false;\n\n  // Gehen Fußgänger über eine Straße, müssen dort die Autos stehen.\n  if (fussWO == FUSS_GRUEN && !westOstRot)  return false;\n  if (fussNS == FUSS_GRUEN && !nordSuedRot) return false;\n\n  // Fährt der Bus, stehen Nord, Süd und die Fußgänger vor ihm.\n  if (busSignal == WEISS_FREI && (!nordSuedRot || fussWO == FUSS_GRUEN)) return false;\n  return true;\n}\n\n// Leuchtet ein Pfeil, müssen alle stehen, die in die Quere kommen.\nbool pfeileSicher() {\n  // Links aus Nord/Süd passt zu rechts aus Ost/West (Gruppe A) und umgekehrt (Gruppe B).\n  bool gruppeA = pfeilLinks[NORD] || pfeilRechts[OST] || pfeilRechts[WEST];\n  bool gruppeB = pfeilRechts[NORD] || pfeilLinks[OST] || pfeilLinks[WEST];\n  bool ausSued = pfeilLinks[SUED] || pfeilRechts[SUED];\n  if (!gruppeA && !gruppeB && !ausSued) return true;  // alles aus, nichts zu prüfen\n\n  if (kfz[NORD] != KFZ_ROT || kfz[OST] != KFZ_ROT || kfz[WEST] != KFZ_ROT) return false;\n  if (fussNS != FUSS_ROT || fussWO != FUSS_ROT || busSignal != WEISS_HALT) return false;\n\n  // Hat Süd selbst Grün, dürfen nur die Pfeile von Süd leuchten.\n  if (kfz[SUED] != KFZ_ROT) return !gruppeA && !gruppeB;\n  return !(gruppeA && (gruppeB || pfeilRechts[SUED])) && !(gruppeB && pfeilLinks[SUED]);\n}\n\n// Kommt die Bahn, fährt niemand nach Süden.\n// Und die Bahn fährt nur, wenn die Autos dort Rot sehen.\nbool bahnSicher() {\n  bool nachSueden = (kfz[NORD] == KFZ_GRUEN || pfeilLinks[OST] || pfeilRechts[WEST]);\n  if (suedarmGesperrt() && nachSueden) return false;\n  for (byte gleis = 0; gleis < 2; gleis++) {\n    if (tramSignal[gleis] == WEISS_FREI && bahnLicht != LZ_ROT) return false;\n  }\n  return true;\n}\n\n// Alles gut? Nur wenn alle drei Prüfungen Ja sagen.\nbool sollbildIstSicher() {\n  return kfzSicher() && pfeileSicher() && bahnSicher();\n}\n\n// Notbremse: Keiner bewegt sich!\nvoid failsafe() {\n  for (byte r = 0; r < 4; r++) {\n    kfz[r] = KFZ_ROT;\n    pfeilLinks[r]  = false;\n    pfeilRechts[r] = false;\n  }\n  fussNS = FUSS_ROT;\n  fussWO = FUSS_ROT;\n  countdownNS = -1;\n  countdownWO = -1;\n  busSignal = WEISS_HALT;\n  tramSignal[0] = WEISS_HALT;\n  tramSignal[1] = WEISS_HALT;\n}\n"
    },
    {
     "name": "supervisor.h",
-    "content": "// Block 3: Supervisor\n// Der Chef hier. Er fragt die ganze Zeit: Was ist gerade am wichtigsten?\n// Bahn vor Rettungswagen vor Nacht vor Fußgängern (E4).\n// Lampen schaltet er nicht selbst, er ist ja der Chef.\n// Anforderungen: A4.3, A5.3, A6.1, A6.2, B2.7\n#pragma once\n#include \"zustand.h\"\n#include \"kfz.h\"\n#include \"fussgaenger.h\"\n#include \"nacht_rtw.h\"\n#include \"bahn.h\"\n\n// Fängt etwas Neues an und startet die Stoppuhr neu.\nvoid modusWechseln(Modus neuerModus) {\n  if (neuerModus == modus) return;  // läuft schon, chillen\n\n  // Fußgänger mittendrin abgewürgt? Sorry, dann später nochmal (E11).\n  if (modus == MODUS_FUSSGAENGER && schritt <= 3) {\n    anforderungGemerkt = true;\n  }\n  // Bus abgewürgt? Kommt auch später nochmal dran (E17).\n  if (busSignal == WEISS_FREI && neuerModus != MODUS_GRUND) {\n    busAngemeldet = true;\n  }\n  modus = neuerModus;\n  schritt = 0;\n  schrittStart = millis();\n  busVorlauf = false;\n}\n\n// Ist kein Rettungswagen dran, kommt der nächste an die Reihe.\nvoid rtwAuswaehlen() {\n  for (byte r = 0; r < 4; r++) {\n    if (rtwRichtung == KEINE_RICHTUNG && rtwGemerkt[r]) {\n      rtwRichtung = (Richtung)r;  // macht aus der Zahl wieder eine Richtung\n      rtwGemerkt[r] = false;\n    }\n  }\n}\n\n// Wie lange müssen die Fußgänger noch warten, bis ihr Ablauf startet?\n// Die Autos sollen vorher mindestens 5 s Grün haben.\nunsigned long wartezeitBisZyklus() {\n  if (fussNS != FUSS_GRUEN) {  // die Ampeln schalten noch um\n    return restZeit(schrittStart, umschaltDauer() + ZEIT_KFZ_GRUEN_MIN);\n  }\n  return restZeit(westOstGruenSeit, ZEIT_KFZ_GRUEN_MIN);\n}\n\n// Zeigt die Wartezeit schon an, bevor der Ablauf startet (A2.9).\n// Funkt die Bahn dazwischen, bleibt das Display leer (E22).\nvoid countdownImGrundzustand() {\n  if (!anforderungGemerkt) return;\n  unsigned long warten = wartezeitBisZyklus();\n\n  // Überwege Nord und Süd: Grün, sobald umgeschaltet ist\n  if (warten > ZEIT_KFZ_GRUEN_MIN && passtVorDieBahn(warten - ZEIT_KFZ_GRUEN_MIN)) {\n    countdownNS = aufSekunden(warten - ZEIT_KFZ_GRUEN_MIN);\n  }\n  // Überwege West und Ost: Grün nach dem ganzen Ablauf\n  if ((keinBusUnterwegs() || busVorlauf) && passtVorDieBahn(warten + ZEIT_BIS_FUSS_ENDE)) {\n    countdownWO = aufSekunden(warten + ZEIT_BIS_FUSS_GRUEN);\n  }\n}\n\n// Dürfen die Fußgänger jetzt? Nur wenn kein Bus fährt und keine Bahn stört.\nbool fussgaengerDarfStarten() {\n  return anforderungGemerkt\n      && modus == MODUS_GRUND\n      && wartezeitBisZyklus() == 0\n      && busSignal == WEISS_HALT\n      && passtVorDieBahn(ZEIT_BIS_FUSS_ENDE);\n}\n\n// Von oben nach unten: Wer zuerst passt, gewinnt.\nvoid modusBestimmen() {\n  // Noch nicht Grün? Dann fängt die Zeit wieder bei 0 an.\n  if (kfz[WEST] != KFZ_GRUEN || kfz[OST] != KFZ_GRUEN) {\n    westOstGruenSeit = millis();\n  }\n  rtwAuswaehlen();\n  bool rtwWartet = (rtwRichtung != KEINE_RICHTUNG);\n\n  // Nachts blinkt es weiter, auch wenn die Bahn kommt (E12).\n  // Nur für einen Rettungswagen räumen wir dann die Kreuzung.\n  if (bahnSchritt > 0 && (!nachtAktiv || rtwWartet)) {\n    modusWechseln(MODUS_BAHN);\n  } else if (rtwWartet) {\n    modusWechseln(MODUS_RTW);\n  } else if (nachtAktiv) {\n    modusWechseln(MODUS_NACHT);\n  } else if (fussgaengerDarfStarten()) {\n    anforderungGemerkt = false;\n    modusWechseln(MODUS_FUSSGAENGER);\n  } else if (modus != MODUS_FUSSGAENGER) {  // angefangene Fußgänger dürfen fertig gehen\n    modusWechseln(MODUS_GRUND);\n  }\n}\n\n// Startet den passenden Teil von Block 4.\nvoid modusAusfuehren() {\n  countdownNS = -1;  // erst mal keine Zeit anzeigen\n  countdownWO = -1;\n\n  switch (modus) {\n    case MODUS_GRUND:\n      grundzustandAblauf();\n      countdownImGrundzustand();  // sonst wäre das Display kurz leer\n      break;\n    case MODUS_FUSSGAENGER:\n      if (fussgaengerAblauf()) {\n        modusWechseln(MODUS_GRUND);\n        countdownImGrundzustand();\n      }\n      break;\n    case MODUS_NACHT:\n      nachtAblauf();\n      break;\n    case MODUS_RTW:\n      if (rtwAblauf()) {\n        modusWechseln(MODUS_GRUND);\n        modusBestimmen();\n      }\n      break;\n    case MODUS_BAHN:\n      bahnRaeumungAblauf();\n      break;\n  }\n}\n"
+    "content": "// Block 3: Supervisor\n// Der Chef hier. Er fragt die ganze Zeit: Was ist gerade am wichtigsten?\n// Bahn vor Rettungswagen vor Nacht (E4). Ist davon nichts los, gilt der Fahrplan (E8).\n// Lampen schaltet er nicht selbst, er ist ja der Chef.\n// Er rechnet auch aus, wie lange die Fußgänger noch warten.\n// Anforderungen: A2.9 bis A2.11, A5.3, A6.1, A6.2, B2.7\n#pragma once\n#include \"zustand.h\"\n#include \"kfz.h\"\n#include \"fahrplan.h\"\n#include \"nacht_rtw.h\"\n#include \"bahn.h\"\n#include \"pfeile.h\"\n\n// Fängt etwas Neues an und startet die Stoppuhr neu.\nvoid modusWechseln(Modus neuerModus) {\n  if (neuerModus == modus) return;  // läuft schon, chillen\n\n  // Fußgänger mittendrin abgewürgt? Sorry, dann später nochmal.\n  if (fussWO == FUSS_GRUEN) anforderungWO = true;\n  if (fussNS == FUSS_GRUEN) anforderungNS = true;\n  // Bus abgewürgt? Kommt auch später nochmal dran (E17).\n  if (busSignal == WEISS_FREI && neuerModus != MODUS_PFEILE_WO) {\n    busAngemeldet = true;\n  }\n  modus = neuerModus;\n  schrittStart = uhrzeit;\n  busVorlauf = false;\n  phaseLohntSich = genugZeit();\n}\n\n// Darf dieser Rettungswagen fahren? Nord und Süd müssen über die Gleise,\n// also warten sie, bis die Bahn ganz weg ist. Ost und West nur, bis Süd geräumt hat (E13).\n// Nachts wird nicht geräumt, da können Ost und West direkt los.\nbool rtwDarfFahren(byte r) {\n  bool ueberDieGleise = (r == NORD || r == SUED);\n  if (nachtAktiv && !ueberDieGleise) return true;\n  if (ueberDieGleise && bahnSchritt != 0) return false;\n  if (suedMussRaeumen()) return false;\n\n  // Wer neu kommt, soll es auch noch vor der Bahn schaffen.\n  return rtwRichtung == r || passtVorDieBahn(ZEIT_UMSCHALTEN + ZEIT_GRUEN_MIN);\n}\n\n// Nach 14 s ist er durch (E14). Wartet schon der nächste, ist der dran.\n// Lohnt sich die Phase aus dem Fahrplan nicht mehr, behält er sein Grün bis zur nächsten.\nbool rtwFertig() {\n  if (!zeitUm(schrittStart, ZEIT_UMSCHALTEN + ZEIT_RTW_GRUEN)) return false;\n  for (byte r = 0; r < 4; r++) {\n    if (rtwGemerkt[r] && rtwDarfFahren(r)) return true;\n  }\n  return nachtAktiv || genugZeit();\n}\n\n// Ist kein Rettungswagen dran, kommt der nächste an die Reihe.\nvoid rtwAuswaehlen() {\n  if (rtwRichtung != KEINE_RICHTUNG) {\n    if (rtwFertig()) {\n      rtwRichtung = KEINE_RICHTUNG;\n    } else if (!rtwDarfFahren(rtwRichtung)) {\n      // Die Bahn kommt dazwischen. Hatte er noch gar kein Grün, wartet er nochmal.\n      rtwGemerkt[rtwRichtung] = (kfz[rtwRichtung] != KFZ_GRUEN);\n      rtwRichtung = KEINE_RICHTUNG;\n    }\n  }\n  for (byte r = 0; r < 4; r++) {\n    if (rtwRichtung == KEINE_RICHTUNG && rtwGemerkt[r] && rtwDarfFahren(r)) {\n      rtwRichtung = (Richtung)r;  // macht aus der Zahl wieder eine Richtung\n      rtwGemerkt[r] = false;\n      schrittStart = uhrzeit;    // neuer Wagen, neue Stoppuhr\n    }\n  }\n}\n\n// Steht noch ein Rettungswagen in der Schlange?\nbool rtwWartet() {\n  return rtwGemerkt[NORD] || rtwGemerkt[OST] || rtwGemerkt[SUED] || rtwGemerkt[WEST];\n}\n\n// Fürs Display: Wann bekommen die Fußgänger Grün, die in dieser Phase dran sind?\n// Der Fahrplan steht fest, also können wir es einfach ausrechnen (E22).\nunsigned long zeitBisFussgaenger(Modus ziel) {\n  // Die Phase läuft schon und es reicht noch? Dann geht es gleich los.\n  if (modus == ziel) {\n    unsigned long warten = restZeit(schrittStart, umschaltDauer(busVorlauf) - ZEIT_ROTGELB);\n    if (phasenRest() >= warten + ZEIT_FUSS_GRUEN) return warten;\n  }\n  // Sonst beim nächsten Mal. Die Phase fängt an, wenn die davor zu Ende ist.\n  unsigned long uhr = uhrzeit - minutenStart;\n  unsigned long start = PLAN_ENDE[ziel - 1];\n  if (uhr >= start) start = start + ZEIT_BAHN_TAKT;  // erst in der nächsten Minute\n\n  bool mitBus = (ziel == MODUS_WESTOST && busAngemeldet);\n  return start - uhr + umschaltDauer(mitBus) - ZEIT_ROTGELB;\n}\n\n// Eine Zeile auf dem Display: Bei Grün zählt sie bis Rot, nach dem Drücken bis Grün.\nint countdownBerechnen(FussSignal signal, bool gedrueckt, Modus phase) {\n  if (signal == FUSS_GRUEN) return aufSekunden(restZeit(fussStart, ZEIT_FUSS_GRUEN));\n  // Wartet ein Rettungswagen, weiß keiner, wann Grün kommt.\n  if (gedrueckt && !rtwWartet()) return aufSekunden(zeitBisFussgaenger(phase));\n  return -1;\n}\n\n// Wer gerade rübergeht oder die Gleise räumt, darf erst fertig werden (E12).\nbool nachtDarfAnfangen() {\n  if (modus == MODUS_NACHT) return true;  // ist schon Nacht\n  return fussNS != FUSS_GRUEN && fussWO != FUSS_GRUEN && !(modus == MODUS_BAHN && suedMussRaeumen());\n}\n\n// Von oben nach unten: Wer zuerst passt, gewinnt.\n// Die Bahn steht fest im Fahrplan, ein Rettungswagen fragt vorher bei ihr nach.\nvoid modusBestimmen() {\n  rtwAuswaehlen();\n\n  if (rtwRichtung != KEINE_RICHTUNG) {\n    modusWechseln(MODUS_RTW);\n  } else if (nachtAktiv && nachtDarfAnfangen()) {\n    modusWechseln(MODUS_NACHT);\n  } else {\n    modusWechseln(phaseLautPlan());\n  }\n}\n\n// Startet den passenden Teil von Block 4.\nvoid modusAusfuehren() {\n  switch (modus) {\n    case MODUS_BAHN:      bahnRaeumungAblauf();  break;\n    case MODUS_WESTOST:   westOstAblauf();       break;\n    case MODUS_NORDSUED:  nordSuedAblauf();      break;\n    case MODUS_PFEILE_WO:\n    case MODUS_PFEILE_NS: pfeilPhaseAblauf();    break;\n    case MODUS_RTW:       rtwAblauf();           break;\n    case MODUS_NACHT:     nachtAblauf();         break;\n  }\n\n  // Bei Nacht und Rettungswagen steht keine Zeit auf dem Display (A2.11).\n  countdownNS = -1;\n  countdownWO = -1;\n  if (!nachtAktiv && modus != MODUS_RTW) {\n    countdownNS = countdownBerechnen(fussNS, anforderungNS, MODUS_WESTOST);\n    countdownWO = countdownBerechnen(fussWO, anforderungWO, MODUS_NORDSUED);\n  }\n}\n"
    },
    {
     "name": "typen.h",
-    "content": "// Eigene Wörter für den Code.\n// KFZ_ROT checkt jeder. Bei \"1\" weiß morgen keiner mehr, was das war.\n#pragma once\n\n// Woher kommen die Autos?\nenum Richtung { NORD, OST, SUED, WEST, KEINE_RICHTUNG };\n\n// Was zeigt eine Autoampel?\nenum KfzSignal { KFZ_AUS, KFZ_ROT, KFZ_ROTGELB, KFZ_GRUEN, KFZ_GELB };\n\n// Was zeigt eine Fußgängerampel?\nenum FussSignal { FUSS_AUS, FUSS_ROT, FUSS_GRUEN };\n\n// Was zeigt das Signal für Bus oder Bahn?\nenum WeissSignal { WEISS_AUS, WEISS_HALT, WEISS_ERWARTEN, WEISS_FREI };\n\n// Was zeigt das Licht am Bahnübergang?\nenum Lichtzeichen { LZ_AUS, LZ_GELB, LZ_ROT };\n\n// Was macht die Kreuzung gerade? (Block 4 im Diagramm)\nenum Modus { MODUS_GRUND, MODUS_FUSSGAENGER, MODUS_NACHT, MODUS_RTW, MODUS_BAHN };\n"
+    "content": "// Eigene Wörter für den Code.\n// KFZ_ROT checkt jeder. Bei \"1\" weiß morgen keiner mehr, was das war.\n#pragma once\n\n// Woher kommen die Autos?\nenum Richtung { NORD, OST, SUED, WEST, KEINE_RICHTUNG };\n\n// Was zeigt eine Autoampel?\nenum KfzSignal { KFZ_AUS, KFZ_ROT, KFZ_ROTGELB, KFZ_GRUEN, KFZ_GELB };\n\n// Was zeigt eine Fußgängerampel?\nenum FussSignal { FUSS_AUS, FUSS_ROT, FUSS_GRUEN };\n\n// Was zeigt das Signal für Bus oder Bahn?\nenum WeissSignal { WEISS_AUS, WEISS_HALT, WEISS_ERWARTEN, WEISS_FREI };\n\n// Was zeigt das Licht am Bahnübergang?\nenum Lichtzeichen { LZ_AUS, LZ_GELB, LZ_ROT };\n\n// Was macht die Kreuzung gerade? (Block 4 im Diagramm)\n// Die ersten fünf stehen in der Reihenfolge vom Fahrplan (config.h).\nenum Modus { MODUS_BAHN, MODUS_WESTOST, MODUS_PFEILE_WO, MODUS_NORDSUED, MODUS_PFEILE_NS,\n             MODUS_RTW, MODUS_NACHT };\n"
    },
    {
     "name": "zustand.h",
-    "content": "// Das Gedächtnis vom Programm. Alle Dateien schauen hier rein.\n// Das Sollbild ist unser Wunschzettel: Es sagt, was die Ampeln zeigen sollen.\n// Erst Block 7 macht daraus echtes Licht.\n#pragma once\n#include <Arduino.h>\n#include \"typen.h\"\n\n// Welche Taster wurden gedrückt?\nbool anforderungGemerkt   = false;                  // Fußgänger wollen rüber\nbool rtwGemerkt[4] = {false, false, false, false};  // Rettungswagen, je Richtung\nbool busAngemeldet        = false;                  // ein Bus wartet\n\n// Was macht die Kreuzung gerade?\nModus modus = MODUS_GRUND;\nbool nachtAktiv = false;\nRichtung rtwRichtung = KEINE_RICHTUNG;  // dieser Rettungswagen ist dran\nbyte schritt = 0;                       // bei welchem Schritt sind wir?\nunsigned long schrittStart = 0;         // wann hat er angefangen?\nunsigned long westOstGruenSeit = 0;     // seit wann haben West und Ost Grün?\n\n// Bahn\nbyte bahnSchritt = 0;  // 0: keine Bahn, 1 bis 7: Schritte aus Tabelle 3\nunsigned long bahnSchrittStart = 0;\nunsigned long bahnZyklusStart  = 0;\nbyte bahnGleis = 0;  // 0: aus Westen, 1: aus Osten\n\n// Bus\nunsigned long busStart = 0;\nbool busVorlauf = false;  // der Bus darf vor den Autos los\n\n// Das Sollbild. Am Anfang haben West und Ost Grün (E1).\nKfzSignal kfz[4] = {KFZ_ROT, KFZ_GRUEN, KFZ_ROT, KFZ_GRUEN};\nbool pfeilLinks[4];\nbool pfeilRechts[4];\nFussSignal fussNS = FUSS_GRUEN;\nFussSignal fussWO = FUSS_ROT;\nWeissSignal busSignal = WEISS_HALT;\nLichtzeichen bahnLicht = LZ_AUS;\nWeissSignal tramSignal[2] = {WEISS_HALT, WEISS_HALT};\n\n// Sekunden auf dem Display. Bei -1 steht dort keine Zeit.\nint countdownNS = -1;\nint countdownWO = -1;\n\n// Unsere Stoppuhr: Ist die Zeit schon um?\n// Mit delay() würde alles einfrieren und keiner merkt den Taster. Also so.\nbool zeitUm(unsigned long start, unsigned long dauer) {\n  return millis() - start >= dauer;\n}\n\n// Wie viel Zeit ist noch übrig?\nunsigned long restZeit(unsigned long start, unsigned long dauer) {\n  unsigned long vergangen = millis() - start;\n  if (vergangen >= dauer) return 0;\n  return dauer - vergangen;\n}\n\n// Macht aus Millisekunden ganze Sekunden, immer aufgerundet.\nint aufSekunden(unsigned long rest) {\n  if (rest == 0) return 1;  // \"in 0s\" sieht doof aus\n  return (rest + 999) / 1000;\n}\n"
+    "content": "// Das Gedächtnis vom Programm. Alle Dateien schauen hier rein.\n// Das Sollbild ist unser Wunschzettel: Es sagt, was die Ampeln zeigen sollen.\n// Erst Block 7 macht daraus echtes Licht.\n#pragma once\n#include <Arduino.h>\n#include \"typen.h\"\n\n// Die Uhrzeit in Millisekunden. loop() liest sie einmal pro Durchlauf ab.\n// So rechnen alle Dateien mit derselben Zeit.\nunsigned long uhrzeit = 0;\n\n// Welche Taster wurden gedrückt?\nbool anforderungWO        = false;                  // Fußgänger warten im Westen oder Osten\nbool anforderungNS        = false;                  // Fußgänger warten im Norden oder Süden\nbool rtwGemerkt[4] = {false, false, false, false};  // Rettungswagen, je Richtung\nbool busAngemeldet        = false;                  // ein Bus wartet\n\n// Was macht die Kreuzung gerade?\nModus modus = MODUS_WESTOST;\nbool nachtAktiv = false;\nbool phaseLohntSich = true;             // ist genug Zeit für Grün?\nRichtung rtwRichtung = KEINE_RICHTUNG;  // dieser Rettungswagen ist dran\nunsigned long schrittStart = 0;         // wann hat diese Phase angefangen?\nunsigned long fussStart = 0;            // wann haben Fußgänger Grün bekommen?\n\n// Für Fahrplan und Bahn: Wann hat die Minute angefangen?\nunsigned long minutenStart = 0;\n\n// Bahn\nbyte bahnSchritt = 0;  // 0: keine Bahn, 1 bis 7: Schritte aus Tabelle 3\nunsigned long bahnSchrittStart = 0;\nbyte bahnGleis = 0;  // 0: aus Westen, 1: aus Osten\n\n// Bus\nunsigned long busStart = 0;\nbool busVorlauf = false;  // der Bus darf vor den Autos los\n\n// Das Sollbild. Beim Einschalten ist erstmal alles Rot (E1).\nKfzSignal kfz[4] = {KFZ_ROT, KFZ_ROT, KFZ_ROT, KFZ_ROT};\nbool pfeilLinks[4];\nbool pfeilRechts[4];\nFussSignal fussNS = FUSS_ROT;\nFussSignal fussWO = FUSS_ROT;\nWeissSignal busSignal = WEISS_HALT;\nLichtzeichen bahnLicht = LZ_AUS;\nWeissSignal tramSignal[2] = {WEISS_HALT, WEISS_HALT};\n\n// Sekunden auf dem Display. Bei -1 steht dort keine Zeit.\nint countdownNS = -1;\nint countdownWO = -1;\n\n// Unsere Stoppuhr: Ist die Zeit schon um?\n// Mit delay() würde alles einfrieren und keiner merkt den Taster. Also so.\nbool zeitUm(unsigned long start, unsigned long dauer) {\n  return uhrzeit - start >= dauer;\n}\n\n// Wie viel Zeit ist noch übrig?\nunsigned long restZeit(unsigned long start, unsigned long dauer) {\n  unsigned long vergangen = uhrzeit - start;\n  if (vergangen >= dauer) return 0;\n  return dauer - vergangen;\n}\n\n// Macht aus Millisekunden ganze Sekunden, immer aufgerundet.\nint aufSekunden(unsigned long rest) {\n  if (rest == 0) return 1;  // \"in 0s\" sieht doof aus\n  return (rest + 999) / 1000;\n}\n"
    }
   ]
  },
@@ -1207,16 +1207,6 @@
    }
   },
   {
-   "id": "Taster_Anforderung",
-   "metadataId": "pushbutton",
-   "x": 2217.6,
-   "y": 1046.4,
-   "properties": {
-    "color": "yellow",
-    "label": "Anforderung"
-   }
-  },
-  {
    "id": "Taster_Nacht",
    "metadataId": "pushbutton",
    "x": 2371.2,
@@ -1243,7 +1233,7 @@
    "y": 1161.6,
    "properties": {
     "color": "red",
-    "label": "RTW Nord"
+    "label": "RTW aus Nord"
    }
   },
   {
@@ -1253,7 +1243,7 @@
    "y": 1161.6,
    "properties": {
     "color": "red",
-    "label": "RTW Ost"
+    "label": "RTW aus Ost"
    }
   },
   {
@@ -1263,7 +1253,7 @@
    "y": 1161.6,
    "properties": {
     "color": "red",
-    "label": "RTW Sued"
+    "label": "RTW aus Sued"
    }
   },
   {
@@ -1273,7 +1263,87 @@
    "y": 1161.6,
    "properties": {
     "color": "red",
-    "label": "RTW West"
+    "label": "RTW aus West"
+   }
+  },
+  {
+   "id": "Taster_Fuss_Nord_links",
+   "metadataId": "pushbutton",
+   "x": 887.0,
+   "y": 552.0,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_West_oben",
+   "metadataId": "pushbutton",
+   "x": 647.0,
+   "y": 686.4,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_Nord_rechts",
+   "metadataId": "pushbutton",
+   "x": 1741.4,
+   "y": 552.0,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_Ost_oben",
+   "metadataId": "pushbutton",
+   "x": 1981.4,
+   "y": 686.4,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_West_unten",
+   "metadataId": "pushbutton",
+   "x": 666.2,
+   "y": 1329.6,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_Sued_links",
+   "metadataId": "pushbutton",
+   "x": 887.0,
+   "y": 1473.6,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_Ost_unten",
+   "metadataId": "pushbutton",
+   "x": 1981.4,
+   "y": 1329.6,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
+   }
+  },
+  {
+   "id": "Taster_Fuss_Sued_rechts",
+   "metadataId": "pushbutton",
+   "x": 1891.2,
+   "y": 1392.0,
+   "properties": {
+    "color": "yellow",
+    "label": "Fuss"
    }
   }
  ],
@@ -6002,23 +6072,6 @@
    "color": "#000000"
   },
   {
-   "id": "w034",
-   "start": {
-    "componentId": "Taster_Anforderung",
-    "pinName": "2.r",
-    "x": 2290.6,
-    "y": 1084.3999999999999
-   },
-   "end": {
-    "componentId": "Taster_Nacht",
-    "pinName": "2.l",
-    "x": 2377.2,
-    "y": 1084.3999999999999
-   },
-   "waypoints": [],
-   "color": "#000000"
-  },
-  {
    "id": "w035",
    "start": {
     "componentId": "Taster_RTW_Sued",
@@ -7912,36 +7965,6 @@
    "color": "#22a34a"
   },
   {
-   "id": "w098",
-   "start": {
-    "componentId": "mega",
-    "pinName": "A0",
-    "x": 1095.7,
-    "y": 1069.4
-   },
-   "end": {
-    "componentId": "Taster_Anforderung",
-    "pinName": "1.l",
-    "x": 2223.6,
-    "y": 1065.3999999999999
-   },
-   "waypoints": [
-    {
-     "x": 1095.7,
-     "y": 1108.8
-    },
-    {
-     "x": 2217.6,
-     "y": 1108.8
-    },
-    {
-     "x": 2217.6,
-     "y": 1065.4
-    }
-   ],
-   "color": "#2962ff"
-  },
-  {
    "id": "w099",
    "start": {
     "componentId": "mega",
@@ -7980,9 +8003,9 @@
     "y": 1069.4
    },
    "end": {
-    "componentId": "Taster_Anforderung",
+    "componentId": "Taster_Nacht",
     "pinName": "2.l",
-    "x": 2223.6,
+    "x": 2377.2,
     "y": 1084.3999999999999
    },
    "waypoints": [
@@ -9130,6 +9153,380 @@
     }
    ],
    "color": "#808080"
+  },
+  {
+   "id": "w201",
+   "start": {
+    "componentId": "Fuss_Nord_links_Buzzer",
+    "pinName": "1",
+    "x": 969.6,
+    "y": 528.0
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Nord_links",
+    "pinName": "2.r",
+    "x": 960.0,
+    "y": 590.0
+   },
+   "waypoints": [
+    {
+     "x": 969.6,
+     "y": 590.0
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w202",
+   "start": {
+    "componentId": "Fuss_West_oben_Buzzer",
+    "pinName": "1",
+    "x": 729.6,
+    "y": 662.4
+   },
+   "end": {
+    "componentId": "Taster_Fuss_West_oben",
+    "pinName": "2.r",
+    "x": 720.0,
+    "y": 724.4
+   },
+   "waypoints": [
+    {
+     "x": 729.6,
+     "y": 724.4
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w203",
+   "start": {
+    "componentId": "Fuss_Nord_rechts_Buzzer",
+    "pinName": "1",
+    "x": 1824.0,
+    "y": 528.0
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Nord_rechts",
+    "pinName": "2.r",
+    "x": 1814.4,
+    "y": 590.0
+   },
+   "waypoints": [
+    {
+     "x": 1824.0,
+     "y": 590.0
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w204",
+   "start": {
+    "componentId": "Fuss_Ost_oben_Buzzer",
+    "pinName": "1",
+    "x": 2064.0,
+    "y": 662.4
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Ost_oben",
+    "pinName": "2.r",
+    "x": 2054.4,
+    "y": 724.4
+   },
+   "waypoints": [
+    {
+     "x": 2064.0,
+     "y": 724.4
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w205",
+   "start": {
+    "componentId": "Fuss_West_unten_Buzzer",
+    "pinName": "1",
+    "x": 748.8,
+    "y": 1305.6
+   },
+   "end": {
+    "componentId": "Taster_Fuss_West_unten",
+    "pinName": "2.r",
+    "x": 739.2,
+    "y": 1367.6
+   },
+   "waypoints": [
+    {
+     "x": 748.8,
+     "y": 1367.6
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w206",
+   "start": {
+    "componentId": "Fuss_Sued_links_Buzzer",
+    "pinName": "1",
+    "x": 969.6,
+    "y": 1449.6
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Sued_links",
+    "pinName": "2.r",
+    "x": 960.0,
+    "y": 1511.6
+   },
+   "waypoints": [
+    {
+     "x": 969.6,
+     "y": 1511.6
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w207",
+   "start": {
+    "componentId": "Fuss_Ost_unten_Buzzer",
+    "pinName": "1",
+    "x": 2064.0,
+    "y": 1305.6
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Ost_unten",
+    "pinName": "2.r",
+    "x": 2054.4,
+    "y": 1367.6
+   },
+   "waypoints": [
+    {
+     "x": 2064.0,
+     "y": 1367.6
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w208",
+   "start": {
+    "componentId": "Fuss_Sued_rechts_Buzzer",
+    "pinName": "1",
+    "x": 1824.0,
+    "y": 1449.6
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Sued_rechts",
+    "pinName": "2.l",
+    "x": 1897.2,
+    "y": 1430.0
+   },
+   "waypoints": [
+    {
+     "x": 1824.0,
+     "y": 1473.6
+    },
+    {
+     "x": 1881.6,
+     "y": 1473.6
+    },
+    {
+     "x": 1881.6,
+     "y": 1430.0
+    }
+   ],
+   "color": "#000000"
+  },
+  {
+   "id": "w209",
+   "start": {
+    "componentId": "mega",
+    "pinName": "A0",
+    "x": 1095.7,
+    "y": 1069.4
+   },
+   "end": {
+    "componentId": "Taster_Fuss_West_unten",
+    "pinName": "1.r",
+    "x": 739.2,
+    "y": 1348.6
+   },
+   "waypoints": [
+    {
+     "x": 1095.7,
+     "y": 1291.2
+    },
+    {
+     "x": 796.8,
+     "y": 1291.2
+    },
+    {
+     "x": 796.8,
+     "y": 1348.6
+    }
+   ],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w210",
+   "start": {
+    "componentId": "Taster_Fuss_West_unten",
+    "pinName": "1.l",
+    "x": 672.2,
+    "y": 1348.6
+   },
+   "end": {
+    "componentId": "Taster_Fuss_West_oben",
+    "pinName": "1.l",
+    "x": 653.0,
+    "y": 705.4
+   },
+   "waypoints": [
+    {
+     "x": 614.4,
+     "y": 1348.6
+    },
+    {
+     "x": 614.4,
+     "y": 705.4
+    }
+   ],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w211",
+   "start": {
+    "componentId": "Taster_Fuss_West_oben",
+    "pinName": "1.r",
+    "x": 720.0,
+    "y": 705.4
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Ost_oben",
+    "pinName": "1.l",
+    "x": 1987.4,
+    "y": 705.4
+   },
+   "waypoints": [],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w212",
+   "start": {
+    "componentId": "Taster_Fuss_Ost_oben",
+    "pinName": "1.r",
+    "x": 2054.4,
+    "y": 705.4
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Ost_unten",
+    "pinName": "1.r",
+    "x": 2054.4,
+    "y": 1348.6
+   },
+   "waypoints": [
+    {
+     "x": 2112.0,
+     "y": 705.4
+    },
+    {
+     "x": 2112.0,
+     "y": 1348.6
+    }
+   ],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w213",
+   "start": {
+    "componentId": "mega",
+    "pinName": "A7",
+    "x": 1162.7,
+    "y": 1069.4
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Sued_links",
+    "pinName": "1.r",
+    "x": 960.0,
+    "y": 1492.6
+   },
+   "waypoints": [
+    {
+     "x": 1162.7,
+     "y": 1492.6
+    }
+   ],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w214",
+   "start": {
+    "componentId": "Taster_Fuss_Sued_links",
+    "pinName": "1.l",
+    "x": 893.0,
+    "y": 1492.6
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Nord_links",
+    "pinName": "1.l",
+    "x": 893.0,
+    "y": 571.0
+   },
+   "waypoints": [
+    {
+     "x": 830.4,
+     "y": 1492.6
+    },
+    {
+     "x": 830.4,
+     "y": 571.0
+    }
+   ],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w215",
+   "start": {
+    "componentId": "Taster_Fuss_Nord_links",
+    "pinName": "1.r",
+    "x": 960.0,
+    "y": 571.0
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Nord_rechts",
+    "pinName": "1.l",
+    "x": 1747.4,
+    "y": 571.0
+   },
+   "waypoints": [],
+   "color": "#2962ff"
+  },
+  {
+   "id": "w216",
+   "start": {
+    "componentId": "Taster_Fuss_Nord_rechts",
+    "pinName": "1.r",
+    "x": 1814.4,
+    "y": 571.0
+   },
+   "end": {
+    "componentId": "Taster_Fuss_Sued_rechts",
+    "pinName": "1.l",
+    "x": 1897.2,
+    "y": 1411.0
+   },
+   "waypoints": [
+    {
+     "x": 1886.4,
+     "y": 571.0
+    },
+    {
+     "x": 1886.4,
+     "y": 1411.0
+    }
+   ],
+   "color": "#2962ff"
   }
  ],
  "activeBoardId": "mega"

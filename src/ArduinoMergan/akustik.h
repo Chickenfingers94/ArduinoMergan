@@ -7,8 +7,8 @@
 
 // Lässt einen Buzzer passend zur Ampel ticken.
 void buzzerTakten(byte pin, FussSignal signal) {
-  if (signal == FUSS_AUS) {
-    digitalWrite(pin, LOW);  // nachts Ruhe, die Nachbarn schlafen
+  if (signal == FUSS_AUS || (nachtAktiv && signal != FUSS_GRUEN)) {
+    digitalWrite(pin, LOW);  // nachts Ruhe. Nur wer noch rübergeht, hört es zu Ende
     return;
   }
 
@@ -18,7 +18,7 @@ void buzzerTakten(byte pin, FussSignal signal) {
   }
 
   // Am Anfang jedes Takts ist der Ton 50 ms an, dann ist Pause.
-  bool tonAn = (millis() % takt) < DAUER_TON;
+  bool tonAn = (uhrzeit % takt) < DAUER_TON;
   digitalWrite(pin, tonAn);
 }
 

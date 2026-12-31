@@ -26,25 +26,27 @@ bool kfzSicher() {
   return true;
 }
 
-// Leuchtet ein Pfeil, müssen alle anderen stehen.
+// Leuchtet ein Pfeil, müssen alle stehen, die in die Quere kommen.
 bool pfeileSicher() {
-  for (byte r = 0; r < 4; r++) {
-    if (!pfeilLinks[r] && !pfeilRechts[r]) continue;  // Pfeil ist aus, nichts zu prüfen
-    if (fussNS != FUSS_ROT || fussWO != FUSS_ROT) return false;
-    for (byte andere = 0; andere < 4; andere++) {
-      if (andere != r && kfz[andere] != KFZ_ROT) return false;
-    }
-  }
-  return true;
+  // Links aus Nord/Süd passt zu rechts aus Ost/West (Gruppe A) und umgekehrt (Gruppe B).
+  bool gruppeA = pfeilLinks[NORD] || pfeilRechts[OST] || pfeilRechts[WEST];
+  bool gruppeB = pfeilRechts[NORD] || pfeilLinks[OST] || pfeilLinks[WEST];
+  bool ausSued = pfeilLinks[SUED] || pfeilRechts[SUED];
+  if (!gruppeA && !gruppeB && !ausSued) return true;  // alles aus, nichts zu prüfen
+
+  if (kfz[NORD] != KFZ_ROT || kfz[OST] != KFZ_ROT || kfz[WEST] != KFZ_ROT) return false;
+  if (fussNS != FUSS_ROT || fussWO != FUSS_ROT || busSignal != WEISS_HALT) return false;
+
+  // Hat Süd selbst Grün, dürfen nur die Pfeile von Süd leuchten.
+  if (kfz[SUED] != KFZ_ROT) return !gruppeA && !gruppeB;
+  return !(gruppeA && (gruppeB || pfeilRechts[SUED])) && !(gruppeB && pfeilLinks[SUED]);
 }
 
 // Kommt die Bahn, fährt niemand nach Süden.
 // Und die Bahn fährt nur, wenn die Autos dort Rot sehen.
 bool bahnSicher() {
-  if (suedarmGesperrt()) {
-    if (kfz[NORD] == KFZ_GRUEN || kfz[OST] == KFZ_GRUEN || kfz[WEST] == KFZ_GRUEN) return false;
-    if (pfeilRechts[WEST] || pfeilLinks[OST]) return false;
-  }
+  bool nachSueden = (kfz[NORD] == KFZ_GRUEN || pfeilLinks[OST] || pfeilRechts[WEST]);
+  if (suedarmGesperrt() && nachSueden) return false;
   for (byte gleis = 0; gleis < 2; gleis++) {
     if (tramSignal[gleis] == WEISS_FREI && bahnLicht != LZ_ROT) return false;
   }

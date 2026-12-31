@@ -24,21 +24,26 @@ void bahnSignaleSetzen() {
 void bahnAblauf() {
   if (bahnSchritt == 0) {
     // Eine Minute um? Dann kommt die nächste Bahn.
-    if (zeitUm(bahnZyklusStart, ZEIT_BAHN_TAKT)) {
-      bahnZyklusStart = millis();
+    if (zeitUm(minutenStart, ZEIT_BAHN_TAKT)) {
+      minutenStart += ZEIT_BAHN_TAKT;  // hier fängt auch der Fahrplan von vorne an
       bahnSchritt = 1;
-      bahnSchrittStart = millis();
+      bahnSchrittStart = uhrzeit;
     }
   } else if (zeitUm(bahnSchrittStart, ZEIT_BAHN_SCHRITT[bahnSchritt - 1])) {
     // Schritt fertig, der nächste kommt. (Das -1 oben: Listen zählen ab 0.)
     bahnSchritt++;
-    bahnSchrittStart = millis();
+    bahnSchrittStart = uhrzeit;
     if (bahnSchritt > 7) {
       bahnSchritt = 0;            // Bahn ist durch
       bahnGleis = 1 - bahnGleis;  // die nächste kommt von der anderen Seite
     }
   }
   bahnSignaleSetzen();
+}
+
+// Räumt Süd noch? Danach darf auch ein Rettungswagen los (E13).
+bool suedMussRaeumen() {
+  return bahnSchritt >= 1 && bahnSchritt <= BAHN_PFLICHTSCHRITTE;
 }
 
 // Darf gerade niemand nach Süden fahren? Das prüft Block 6.
@@ -49,5 +54,5 @@ bool suedarmGesperrt() {
 // 4a: Nur Süd bekommt Grün und haut ab. Auf den Gleisen parken wäre eher ungünstig.
 void bahnRaeumungAblauf() {
   fussgaengerRotSetzen();
-  umschaltenAuf(false, false, true, false);
+  umschaltenAuf(false, false, phaseLohntSich, false);
 }

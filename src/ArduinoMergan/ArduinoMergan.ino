@@ -9,11 +9,11 @@
 #include "ausgaben.h"
 #include "eingaben.h"
 #include "kfz.h"
-#include "fussgaenger.h"
+#include "fahrplan.h"
 #include "nacht_rtw.h"
 #include "bahn.h"
-#include "supervisor.h"
 #include "pfeile.h"
+#include "supervisor.h"
 #include "bus.h"
 #include "sicherheit.h"
 #include "anzeige.h"
@@ -22,11 +22,19 @@
 // Läuft einmal beim Einschalten.
 void setup() {
   pinsEinrichten();
+  ausgabenSchreiben();  // erstmal alles Rot, das Display braucht kurz
   anzeigeStarten();
+
+  // Wir tun so, als wäre die Bahn gerade durch. Dann ist West-Ost dran (E1).
+  uhrzeit = millis();
+  schrittStart = uhrzeit;
+  minutenStart = uhrzeit - PLAN_ENDE[MODUS_BAHN];
 }
 
 // Läuft danach in Dauerschleife, richtig oft pro Sekunde. Pause gibt es nicht, lol.
 void loop() {
+  uhrzeit = millis();  // einmal auf die Uhr schauen
+
   eingabenLesen();    // 1 Welcher Taster wurde gedrückt?
   bahnAblauf();       // 2 Kommt die Bahn?
   modusBestimmen();   // 3 Was ist gerade am wichtigsten?

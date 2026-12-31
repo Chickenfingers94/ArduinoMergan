@@ -42,10 +42,12 @@ const byte PIN_BLOCK2_VON = 22;
 const byte PIN_BLOCK2_BIS = 52;
 
 // Taster
-const byte PIN_TASTER_ANFORDERUNG = A0;                // gelb
-const byte PIN_TASTER_NACHT       = A1;                // schwarz
-const byte PIN_TASTER_RTW[4]      = {A2, A3, A4, A5};  // rot: Nord, Ost, Süd, West
-const byte PIN_TASTER_BUS         = A6;                // blau
+// Gelb gibt es achtmal, an jeder Fußgängerampel einmal. Vier teilen sich je einen Pin (E15).
+const byte PIN_TASTER_FUSS_WO = A0;                // gelb: Überwege West und Ost
+const byte PIN_TASTER_FUSS_NS = A7;                // gelb: Überwege Nord und Süd
+const byte PIN_TASTER_NACHT   = A1;                // schwarz
+const byte PIN_TASTER_RTW[4]  = {A2, A3, A4, A5};  // rot: kommt aus Nord, Ost, Süd, West
+const byte PIN_TASTER_BUS     = A6;                // blau
 
 // Adresse des Displays
 const byte LCD_ADRESSE = 0x27;
@@ -55,25 +57,28 @@ const byte LCD_ADRESSE = 0x27;
 // Autos (Tabelle 1)
 const unsigned long ZEIT_SICHERHEITSZONE = 1000;  // kurz alles Rot
 const unsigned long ZEIT_ROTGELB         = 1000;
-const unsigned long ZEIT_KFZ_GRUEN_MIN   = 5000;  // so lange mindestens Grün, sonst hupen alle
 const unsigned long ZEIT_GELB            = 2000;
 
 // Fußgänger (Tabelle 2)
 const unsigned long ZEIT_FUSS_GRUEN   = 5000;
 
-// So lange dauert es nach dem Drücken, bis die Autos Gelb bekommen (E5).
-const unsigned long ZEIT_WARTEN_NACH_TASTER = 3000;
+// Eine andere Richtung bekommt Grün: dauert 4 s
+const unsigned long ZEIT_UMSCHALTEN = ZEIT_GELB + ZEIT_SICHERHEITSZONE + ZEIT_ROTGELB;
 
-// Vom Start bis die Fußgänger gehen (6 s) und bis sie fertig sind (11 s)
-const unsigned long ZEIT_BIS_FUSS_GRUEN =
-  ZEIT_WARTEN_NACH_TASTER + ZEIT_GELB + ZEIT_SICHERHEITSZONE;
-const unsigned long ZEIT_BIS_FUSS_ENDE = ZEIT_BIS_FUSS_GRUEN + ZEIT_FUSS_GRUEN;
+// Der Fahrplan: Jede Minute läuft gleich ab (E8). Hier steht, wann jede Phase zu Ende ist.
+const unsigned long PLAN_ENDE[5] = {
+  15000,  // Bahn: Süd räumt
+  29000,  // West und Ost fahren (10 s Grün)
+  37500,  // West und Ost biegen links ab
+  51500,  // Nord und Süd fahren (10 s Grün)
+  60000   // Nord und Süd biegen links ab
+};
+
+// Kürzer lohnt sich Grün nicht. Wer nach einem Rettungswagen so spät dran ist, wartet.
+const unsigned long ZEIT_GRUEN_MIN = 3500;
 
 // Blinken bei Nacht
 const unsigned long ZEIT_BLINKEN = 500;
-
-// Eine andere Richtung bekommt Grün: dauert 4 s
-const unsigned long ZEIT_UMSCHALTEN = ZEIT_GELB + ZEIT_SICHERHEITSZONE + ZEIT_ROTGELB;
 
 // So oft schauen wir nach den Tastern.
 const unsigned long ZEIT_ENTPRELLEN = 20;
@@ -94,3 +99,5 @@ const unsigned long ZEIT_BUS_ERWARTEN = 2000;
 // Bahn: kommt jede Minute (pünktlich, lol). Darunter die Dauer der Schritte 1 bis 7 (Tabelle 3).
 const unsigned long ZEIT_BAHN_TAKT = 60000;
 const unsigned long ZEIT_BAHN_SCHRITT[7] = {4000, 6000, 3000, 2000, 8000, 2000, 2000};
+// So viele Schritte braucht Süd mindestens zum Räumen. Danach darf ein Rettungswagen los (E13).
+const byte BAHN_PFLICHTSCHRITTE = 2;

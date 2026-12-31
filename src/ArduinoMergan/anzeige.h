@@ -16,19 +16,21 @@ void anzeigeStarten() {
 }
 
 // Schreibt eine Zeile, zum Beispiel "W/O: Gruen in 6s".
-// Bei zweistelligen Zahlen fehlt das s, weil nur 16 Zeichen passen.
+// Es passen genau 16 Zeichen. Ab 10 s fällt darum bei Gruen ein Leerzeichen weg.
 void zeileSchreiben(byte zeile, FussSignal signal, int sekunden) {
   lcd.setCursor(0, zeile);
   if (zeile == 0) lcd.print("N/S:");
   else            lcd.print("W/O:");
 
-  if (sekunden >= 0) {  // bei -1 keine Zeit
-    if (signal == FUSS_ROT) lcd.print(" Gruen in ");
-    else                    lcd.print(" Rot in ");
+  if (sekunden < 0) {
+    lcd.print("            ");  // keine Zeit, Rest der Zeile leer
+  } else {
+    if (signal != FUSS_ROT) lcd.print(" Rot in ");
+    else if (sekunden < 10) lcd.print(" Gruen in ");
+    else                    lcd.print("Gruen in ");
     lcd.print(sekunden);
-    lcd.print("s");
+    lcd.print("s  ");  // die Leerzeichen putzen alte Reste weg
   }
-  lcd.print("            ");  // alte Reste wegputzen
 }
 
 // Das steht gerade auf dem Display. -2 heißt: noch nichts.

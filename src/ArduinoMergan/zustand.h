@@ -5,34 +5,41 @@
 #include <Arduino.h>
 #include "typen.h"
 
+// Die Uhrzeit in Millisekunden. loop() liest sie einmal pro Durchlauf ab.
+// So rechnen alle Dateien mit derselben Zeit.
+unsigned long uhrzeit = 0;
+
 // Welche Taster wurden gedrückt?
-bool anforderungGemerkt   = false;                  // Fußgänger wollen rüber
+bool anforderungWO        = false;                  // Fußgänger warten im Westen oder Osten
+bool anforderungNS        = false;                  // Fußgänger warten im Norden oder Süden
 bool rtwGemerkt[4] = {false, false, false, false};  // Rettungswagen, je Richtung
 bool busAngemeldet        = false;                  // ein Bus wartet
 
 // Was macht die Kreuzung gerade?
-Modus modus = MODUS_GRUND;
+Modus modus = MODUS_WESTOST;
 bool nachtAktiv = false;
+bool phaseLohntSich = true;             // ist genug Zeit für Grün?
 Richtung rtwRichtung = KEINE_RICHTUNG;  // dieser Rettungswagen ist dran
-byte schritt = 0;                       // bei welchem Schritt sind wir?
-unsigned long schrittStart = 0;         // wann hat er angefangen?
-unsigned long westOstGruenSeit = 0;     // seit wann haben West und Ost Grün?
+unsigned long schrittStart = 0;         // wann hat diese Phase angefangen?
+unsigned long fussStart = 0;            // wann haben Fußgänger Grün bekommen?
+
+// Für Fahrplan und Bahn: Wann hat die Minute angefangen?
+unsigned long minutenStart = 0;
 
 // Bahn
 byte bahnSchritt = 0;  // 0: keine Bahn, 1 bis 7: Schritte aus Tabelle 3
 unsigned long bahnSchrittStart = 0;
-unsigned long bahnZyklusStart  = 0;
 byte bahnGleis = 0;  // 0: aus Westen, 1: aus Osten
 
 // Bus
 unsigned long busStart = 0;
 bool busVorlauf = false;  // der Bus darf vor den Autos los
 
-// Das Sollbild. Am Anfang haben West und Ost Grün (E1).
-KfzSignal kfz[4] = {KFZ_ROT, KFZ_GRUEN, KFZ_ROT, KFZ_GRUEN};
+// Das Sollbild. Beim Einschalten ist erstmal alles Rot (E1).
+KfzSignal kfz[4] = {KFZ_ROT, KFZ_ROT, KFZ_ROT, KFZ_ROT};
 bool pfeilLinks[4];
 bool pfeilRechts[4];
-FussSignal fussNS = FUSS_GRUEN;
+FussSignal fussNS = FUSS_ROT;
 FussSignal fussWO = FUSS_ROT;
 WeissSignal busSignal = WEISS_HALT;
 Lichtzeichen bahnLicht = LZ_AUS;
@@ -45,12 +52,12 @@ int countdownWO = -1;
 // Unsere Stoppuhr: Ist die Zeit schon um?
 // Mit delay() würde alles einfrieren und keiner merkt den Taster. Also so.
 bool zeitUm(unsigned long start, unsigned long dauer) {
-  return millis() - start >= dauer;
+  return uhrzeit - start >= dauer;
 }
 
 // Wie viel Zeit ist noch übrig?
 unsigned long restZeit(unsigned long start, unsigned long dauer) {
-  unsigned long vergangen = millis() - start;
+  unsigned long vergangen = uhrzeit - start;
   if (vergangen >= dauer) return 0;
   return dauer - vergangen;
 }

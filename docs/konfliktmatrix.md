@@ -30,7 +30,7 @@ Rechtsverkehr. „Ziel“ ist der Arm, in den der Strom einfährt.
 Ein Pfeil darf nur leuchten, wenn **alle** Ströme Rot zeigen, die
 
 1. den Abbiegeweg **kreuzen**,
-2. in **denselben Fahrstreifen** einfahren (gleiches Ziel),
+2. in **denselben Fahrstreifen** einfahren (gleiches Ziel; Ost hat zwei, aber wir zählen es trotzdem, denn man kann beide nehmen),
 3. als Fußgänger den **überquerten Überweg** benutzen.
 
 Und: Der Pfeil erlischt **mindestens 3 s**, bevor einer dieser Ströme Grün bekommt (A3.4).
@@ -58,18 +58,19 @@ Und: Der Pfeil erlischt **mindestens 3 s**, bevor einer dieser Ströme Grün bek
 | **W-R** | X |  |  |  |  | X |  |  |  | – | – | – |  |  | X | X |
 | **W-L** | X |  | X | X | X |  | X |  | X | – | – | – | X |  |  | X |
 
-Die Busspur zählt wie W-G, denn der Bus fährt auch geradeaus nach Ost.
+Die Busspur zählt wie W-G, denn der Bus fährt auch geradeaus nach Ost. Ausnahme: W-R kreuzt die Busspur.
 
 ## Auswertung
 
-Jeder Pfeil führt über den Überweg Nord oder Süd (Spalten F-N und F-S). Solange die Grün haben, darf also kein Pfeil leuchten.
+Jeder Pfeil führt über den Überweg Nord oder Süd (Spalten F-N und F-S). Solange die Grün haben, darf also kein Pfeil leuchten. Deshalb leuchten sie erst, wenn das Grün der Straße vorbei ist (E21).
 
 | Phase | Erlaubte Pfeile | Begründung |
 |---|---|---|
-| Grundzustand | keine | F-N und F-S sind Grün |
-| Fußgängerzyklus | keine | F-N und F-S bleiben Grün (E8) |
-| Bahn kommt, Süd hat Grün | **S-R, S-L** | alle anderen Ströme und alle Fußgänger sind Rot |
-| Bahn kommt, übrige Pfeile | keine | N-R, N-L, O-R, W-L stören Süd; O-L und W-R führen über die Gleise (B2.5) |
+| West und Ost fahren | keine | F-N und F-S können Grün sein, und jeder Pfeil stört noch jemanden von beiden |
+| Nord und Süd fahren | keine | N-L und S-L stört der Gegenverkehr. N-R und S-R fahren in denselben Arm wie der Linksabbieger gegenüber. O-R und W-R haben dasselbe Ziel wie S-G und N-G. O-L kreuzt S-G und will in denselben Arm wie N-G, bei W-L ist es umgekehrt. |
+| nach Nord-Süd | **N-L, S-L, O-R, W-R** | alle Autos und Fußgänger haben Rot, und die vier stören sich nicht: In der Matrix ist jedes Feld zwischen ihnen leer |
+| nach West-Ost | **O-L, W-L, N-R, S-R** | genauso |
+| Bahn kommt, Süd hat Grün | **S-R, S-L** | alle anderen Ströme und alle Fußgänger sind Rot. N-R, N-L, O-R, W-L stören Süd; O-L und W-R führen über die Gleise (B2.5) |
 | Nacht, RTW | keine | A4.4, A5.4 |
 
-A3.4: Die Pfeile gehen aus, sobald Süd Gelb bekommt. Der erste andere Strom fährt frühestens 3 s später (Bus), West-Ost erst nach 4 s.
+A3.4: Gehen die Pfeile aus, dauert es genau 3 s, bis Fußgänger oder Bus Grün bekommen dürfen, und 4 s bis zu den Autos. Das gilt auch nach dem Räumen für die Bahn.

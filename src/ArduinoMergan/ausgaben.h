@@ -17,7 +17,8 @@ void ausgaengeEinrichten() {
 
 // Alle Taster sind Eingänge. Losgelassen lesen wir HIGH, gedrückt LOW.
 void tasterEinrichten() {
-  pinMode(PIN_TASTER_ANFORDERUNG, INPUT_PULLUP);
+  pinMode(PIN_TASTER_FUSS_WO, INPUT_PULLUP);
+  pinMode(PIN_TASTER_FUSS_NS, INPUT_PULLUP);
   pinMode(PIN_TASTER_NACHT, INPUT_PULLUP);
   pinMode(PIN_TASTER_BUS, INPUT_PULLUP);
   for (byte r = 0; r < 4; r++) {
