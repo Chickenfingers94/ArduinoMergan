@@ -487,6 +487,7 @@ function busWechseln(signal){
 }
 function busAblauf(){
   if (modus == MODUS_NACHT) {
+    busAngemeldet = false;
     busSignal = WEISS_HALT;
     if (zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) busSignal = WEISS_AUS;
     return;
@@ -593,7 +594,7 @@ const fremd=()=>autos.some(a=>mitten(a)&&!PAARE[z.pl[0]?0:1].some(n=>WEG[n]===a.
 const blinkt=()=>z.modus===2&&t-z.schrittStart>=3000;
 // Nachts haben West und Ost Vorfahrt. Nord und Süd fahren, wenn eine Lücke kommt.
 const luecke=()=>!autos.some(a=>'WOB'.includes(a.w.spur[0])&&a.s>LINIE[a.w.spur]-230&&a.s-a.l<LINIE[a.w.spur]+330);
-const ampel=r=>()=>blinkt()?((r%2||luecke())&&!besetzt(r)?'frei':'halt'):z.kfz[r]===3?(besetzt(r)?'halt':'frei'):z.kfz[r]===4?'gelb':'halt';
+const ampel=r=>()=>blinkt()?((r%2||luecke())&&!besetzt(r)?'frei':'halt'):z.kfz[r]===3?(besetzt(r)?'halt':'frei'):z.kfz[r]===4&&!besetzt(r)?'gelb':'halt';
 // Pfeil an: abbiegen. Geht er gerade aus, fährt nur noch, wer nicht mehr bremsen kann. Sonst zählt die Ampel.
 const pfeilAn=Array(8).fill(-9999),abbiegen=(r,rechts)=>()=>(rechts?z.pr:z.pl)[r]&&z.kfz[r]!==3?(fremd()?'halt':'frei'):z.kfz[r]!==3&&t-pfeilAn[r+4*rechts]<1000?'gelb':ampel(r)();
 const gleis=()=>z.licht===0?'frei':z.licht===1?'gelb':'halt';
@@ -660,7 +661,7 @@ function verkehr(dt){
     if(a.w.ziel)for(const b of autos){const vor=(a.w.l-a.s)-(b.w.l-b.s);if(b.w!==a.w&&b.w.ziel===a.w.ziel&&b.w.l-b.s<a.w.ab&&vor>0)platz=Math.min(platz,vor-b.l-12)}
     a.w.halt.forEach(([h,signal],i)=>{
       const d=h-a.s; if(d<-1||a.ok>=i)return;
-      const x=signal();let steht=x==='halt'||(x==='gelb'&&d>a.v*a.v/960);
+      const x=signal();let steht=x==='halt'||(x==='gelb'&&(a.v<20||d>a.v*a.v/960));
       if(x==='gelb'&&!steht)a.ok=i;
       // nie auf den Gleisen stehen bleiben
       if(!steht&&signal===gleis&&a.w.spur[0]==='S'){const v=autos.filter(b=>b!==a&&b.w.spur===a.w.spur&&b.s>a.s).sort((p,q)=>p.s-q.s)[0];
@@ -698,6 +699,8 @@ function schritt(){
   t+=20;
   for(const p in los)if(t>=los[p]){kr.pin(+p,1);delete los[p]}
   z=kr.tick(t);for(let i=0;i<8;i++)if((i>3?z.pr:z.pl)[i%4])pfeilAn[i]=t;
+  // Steht nach der Nacht noch ein Bus an der Linie, meldet er sich neu an.
+  if(z.bus===1&&!z.busAn&&!z.nacht&&z.modus!==2&&autos.some(a=>a.w===WEG.bus&&a.s>268&&a.s<=275.5&&a.v<1)){kr.pin(60,0);los[60]=t+100}
   verkehr(.02);
   if(ton)for(const [sig,hz] of [[z.ns,1700],[z.wo,2300]]){const takt=sig===2?250:1000;if(sig&&t%takt<20)piep(hz)}
 }

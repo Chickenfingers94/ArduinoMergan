@@ -24,8 +24,9 @@ void busWechseln(WeissSignal signal) {
 }
 
 void busAblauf() {
-  // Nacht: Erst Halt, dann Busampel aus. Der Bus bleibt aber gemerkt (E17).
+  // Nacht: Erst Halt, dann Busampel aus. Die Anmeldung ist weg, der Bus fährt einfach (E17).
   if (modus == MODUS_NACHT) {
+    busAngemeldet = false;
     busSignal = WEISS_HALT;
     if (zeitUm(schrittStart, ZEIT_GELB + ZEIT_SICHERHEITSZONE)) busSignal = WEISS_AUS;
     return;
